@@ -13,6 +13,7 @@ namespace JanSharp
         public Transform bottomLeft;
         public Transform topRight;
         public Material material;
+        public string texturePropertyName = "_MainTex";
         public Slider progressBar;
 
         [HideInInspector] public int boardId;
@@ -78,7 +79,7 @@ namespace JanSharp
         private void Start()
         {
             allActions = new ulong[64];
-            texture = (Texture2D)material.mainTexture;
+            texture = (Texture2D)material.GetTexture(texturePropertyName);
             // ok so this seems to be using about 9MB for a 1024x512 texture
             // if there was no overhead that should be 2MB
             // note that this is also based on one single test in the editor with 3 boards in the scene
