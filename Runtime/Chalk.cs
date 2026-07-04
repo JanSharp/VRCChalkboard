@@ -119,8 +119,9 @@ namespace JanSharp
 
         public void CustomUpdate()
         {
-            RaycastHit hit;
-            if (Physics.Raycast(aimPoint.position, aimPoint.forward, out hit, MaxDistance, layerMask.value) && hit.transform != null)
+            if (!Physics.Raycast(aimPoint.position, aimPoint.forward, out RaycastHit hit, MaxDistance, layerMask.value) || hit.transform == null)
+                indicator.gameObject.SetActive(false);
+            else
             {
                 if (chalkboard == null || hit.transform != chalkboard.transform)
                 {
@@ -134,7 +135,7 @@ namespace JanSharp
                     texture = chalkboard.texture;
                 }
                 indicator.gameObject.SetActive(true);
-                indicator.SetPositionAndRotation(hit.point + hit.normal * 0.002f, Quaternion.LookRotation(chalkboard.bottomLeft.forward, chalkboard.bottomLeft.up));
+                indicator.SetPositionAndRotation(hit.point + hit.normal * 0.002f, chalkboard.bottomLeft.rotation);
                 indicator.localScale = isSponge ? chalkboard.spongeScale : chalkboard.chalkScale;
                 if (!holding)
                     return;
@@ -160,10 +161,6 @@ namespace JanSharp
                 AddPointToSyncedPoints(x, y);
                 DrawFromPrevTo(x, y);
                 chalkboard.UpdateTextureFast();
-            }
-            else
-            {
-                indicator.gameObject.SetActive(false);
             }
         }
 
