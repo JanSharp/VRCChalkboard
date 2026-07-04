@@ -24,11 +24,11 @@ namespace JanSharp
 
             if (chalkboard.bottomLeft != null && chalkboard.topRight != null && chalkboard.material != null)
             {
-                var blPos = chalkboard.bottomLeft.position;
-                var trPos = chalkboard.topRight.position;
+                Vector3 blPos = chalkboard.bottomLeft.position;
+                Vector3 trPos = chalkboard.topRight.position;
 
-                var vertical = chalkboard.bottomLeft.up;
-                var horizontal = chalkboard.bottomLeft.right;
+                Vector3 vertical = chalkboard.bottomLeft.up;
+                Vector3 horizontal = chalkboard.bottomLeft.right;
 
                 // blPos.x + X * horizontal.x + Y * vertical.x = trPos.x
                 // blPos.y + X * horizontal.y + Y * vertical.y = trPos.y
@@ -43,13 +43,13 @@ namespace JanSharp
                 if (chalkboard.topRight.parent != boardParent)
                     Debug.LogError($"{nameof(Chalkboard.bottomLeft)} and {nameof(Chalkboard.topRight)} must share the same parent", chalkboard);
 
-                var texture = (Texture2D)chalkboard.material.mainTexture;
-                var pixelsPerUnit = new Vector3(
+                Texture2D texture = (Texture2D)chalkboard.material.mainTexture;
+                Vector3 pixelsPerUnit = new Vector3(
                     ((chalkboard.topRight.localPosition.x - chalkboard.bottomLeft.localPosition.x) / texture.width),
                     ((chalkboard.topRight.localPosition.y - chalkboard.bottomLeft.localPosition.y) / texture.height)
                 );
 
-                var lossyScale = boardParent.lossyScale;
+                Vector3 lossyScale = boardParent.lossyScale;
 
                 Vector3 chalkScale = pixelsPerUnit * 5.75f;
                 chalkboardProxy.FindProperty(nameof(Chalkboard.chalkScale)).vector3Value = new Vector3(lossyScale.x * chalkScale.x, lossyScale.y * chalkScale.y, 0.01f);

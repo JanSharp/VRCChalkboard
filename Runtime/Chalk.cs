@@ -195,7 +195,7 @@ namespace JanSharp
             bool changedBoard = chalkboard != lastSyncedChalkboard || (lastTimeAPlayerJoined + LateJoinerSyncDelay) > Time.time;
             if ((changedBoard ? pointsStageCount + 1 : pointsStageCount) >= pointsStage.Length)
             {
-                var newPointsStage = new int[pointsStageCount * 2];
+                int[] newPointsStage = new int[pointsStageCount * 2];
                 // Can't use CopyTo because the start of the queue/stage is not at the start of the array.
                 for (int i = 0; i < pointsStage.Length; i++)
                     newPointsStage[i] = pointsStage[(i + pointsStageStartIndex) % pointsStage.Length];

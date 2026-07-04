@@ -235,7 +235,7 @@ namespace JanSharp
             {
                 if (catchUpQueueCount == catchUpQueue.Length)
                 {
-                    var newCatchUpQueue = new ulong[catchUpQueueCount * 2];
+                    ulong[] newCatchUpQueue = new ulong[catchUpQueueCount * 2];
                     catchUpQueue.CopyTo(newCatchUpQueue, 0);
                     catchUpQueue = newCatchUpQueue;
                 }
@@ -251,7 +251,7 @@ namespace JanSharp
         {
             if (allActionsCount == allActions.Length)
             {
-                var newAllActions = new ulong[allActionsCount * 2];
+                ulong[] newAllActions = new ulong[allActionsCount * 2];
                 allActions.CopyTo(newAllActions, 0);
                 allActions = newAllActions;
             }
