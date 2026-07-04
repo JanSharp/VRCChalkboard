@@ -1,8 +1,8 @@
-using UdonSharp;
-using UnityEngine;
-using UnityEditor;
 using System.Collections.Generic;
 using System.Linq;
+using UdonSharp;
+using UnityEditor;
+using UnityEngine;
 
 namespace JanSharp
 {
@@ -17,12 +17,14 @@ namespace JanSharp
         private static bool OnBuild(ChalkboardManager manager)
         {
             SerializedObject managerProxy = new SerializedObject(manager);
-            Cleanup(ref allBoards, managerProxy.FindProperty(nameof(ChalkboardManager.chalkboards)), (board, id) => {
+            Cleanup(ref allBoards, managerProxy.FindProperty(nameof(ChalkboardManager.chalkboards)), (board, id) =>
+            {
                 SerializedObject boardProxy = new SerializedObject(board);
                 boardProxy.FindProperty(nameof(Chalkboard.boardId)).intValue = id;
                 boardProxy.ApplyModifiedProperties();
             });
-            Cleanup(ref allChalks, managerProxy.FindProperty(nameof(ChalkboardManager.chalks)), (chalk, id) => {
+            Cleanup(ref allChalks, managerProxy.FindProperty(nameof(ChalkboardManager.chalks)), (chalk, id) =>
+            {
                 SerializedObject chalkProxy = new SerializedObject(chalk);
                 chalkProxy.FindProperty(nameof(Chalk.chalkId)).intValue = id;
                 chalkProxy.ApplyModifiedProperties();

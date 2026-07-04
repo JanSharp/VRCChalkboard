@@ -2,7 +2,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using VRC.SDKBase;
-using VRC.Udon;
 using VRC.Udon.Common;
 using VRC.Udon.Common.Interfaces;
 
@@ -19,7 +18,7 @@ namespace JanSharp
         [HideInInspector] public int boardId;
         [HideInInspector] public Transform boardParent;
         [HideInInspector] public ChalkboardManager chalkboardManager;
-        [HideInInspector] [System.NonSerialized] public Texture2D texture;
+        [HideInInspector][System.NonSerialized] public Texture2D texture;
         [HideInInspector] public Vector3 chalkScale;
         [HideInInspector] public Vector3 spongeScale;
         private Color[] initialPixels;
@@ -400,9 +399,9 @@ namespace JanSharp
         {
             if (!sending)
             {
-                #if ChalkboardDebug
+#if ChalkboardDebug
                 Debug.Log($"<dlt> Currently not sending or done with sending, sending no-op '0'.");
-                #endif
+#endif
                 return 0UL;
             }
             if (firstSend)
@@ -410,15 +409,15 @@ namespace JanSharp
                 // for some reason `|` doesn't understand the difference between implicit and explicit casts
                 // so it's still complaining even with an explicit cast. Just using `+` instead because
                 // none of the bits will be used twice anyway so it does the same thing
-                #if ChalkboardDebug
+#if ChalkboardDebug
                 Debug.Log($"<dlt> informing everyone that we're about to sync {actionsCountRequiredToSync} actions");
-                #endif
+#endif
                 firstSend = false;
                 return MetadataFlag | ActionCountMetadataFlag + (ulong)actionsCountRequiredToSync;
             }
-            #if ChalkboardDebug
+#if ChalkboardDebug
             Debug.Log($"<dlt> sending {currentSyncedIndex + 1}/{actionsCountRequiredToSync + 1}");
-            #endif
+#endif
             if (currentSyncedIndex >= actionsCountRequiredToSync)
             {
                 sending = false;
@@ -453,9 +452,9 @@ namespace JanSharp
 
         public override void OnPostSerialization(SerializationResult result)
         {
-            #if ChalkboardDebug
+#if ChalkboardDebug
             Debug.Log($"<dlt> on post: success: {result.success}, byteCount: {result.byteCount}");
-            #endif
+#endif
             if (!result.success) // If it wasn't successful, retry later.
             {
                 SendCustomEventDelayedSeconds(nameof(RequestSerializationDelayed), 10f);
@@ -491,9 +490,9 @@ namespace JanSharp
                 if ((metadata & ActionCountMetadataFlag) != 0UL)
                 {
                     metadata ^= ActionCountMetadataFlag; // remove second flag
-                    #if ChalkboardDebug
+#if ChalkboardDebug
                     Debug.Log($"<dlt> someone (could be multiple people) is about to receive {(int)metadata} actions");
-                    #endif
+#endif
                     if (catchingUp)
                     {
                         currentReceivedActionIndex = 0f;
@@ -505,9 +504,9 @@ namespace JanSharp
                 }
                 if (catchingUp)
                 {
-                    #if ChalkboardDebug
+#if ChalkboardDebug
                     Debug.Log($"<dlt> we caught up with all actions that happened before we joined!");
-                    #endif
+#endif
                     StartCatchingUpWithQueue();
                     return;
                 }
@@ -541,16 +540,16 @@ namespace JanSharp
                 int y = (point >> AxisBitCount) & IntAxisBits;
                 if (y == IntSwitchToChalkY)
                 {
-                    #if ChalkboardDebug
+#if ChalkboardDebug
                     Debug.Log($"<dlt> processing switch to chalk id: {x}");
-                    #endif
+#endif
                     receivedChalk = chalkboardManager.chalks[x];
                 }
                 else
                 {
-                    #if ChalkboardDebug
+#if ChalkboardDebug
                     Debug.Log($"<dlt> processing point x: {x}, y: {y} hasPrev: {((point & IntPointHasPrev) != 0)}");
-                    #endif
+#endif
                     if (receivedChalk == null)
                         Debug.LogWarning($"<dlt> processing point before receiving any switch to a chalk?!", this);
                     else if ((point & IntPointHasPrev) != 0)
@@ -568,14 +567,14 @@ namespace JanSharp
 
         public void CatchUpWithQueue()
         {
-            #if ChalkboardDebug
+#if ChalkboardDebug
             Debug.Log($"<dlt> CatchUpWithQueue {catchUpQueueIndex + 1}/{catchUpQueueCount + 1}");
-            #endif
+#endif
             if (catchUpQueueIndex == catchUpQueueCount)
             {
-                #if ChalkboardDebug
+#if ChalkboardDebug
                 Debug.Log($"<dlt> we are fully caught up!");
-                #endif
+#endif
                 catchingUpWithTheQueue = false;
                 catchUpQueue = null; // free that memory
                 if (progressBar != null)

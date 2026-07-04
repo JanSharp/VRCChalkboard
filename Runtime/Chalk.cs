@@ -1,7 +1,6 @@
 ﻿using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
-using VRC.Udon;
 using VRC.Udon.Common;
 
 namespace JanSharp
@@ -36,10 +35,10 @@ namespace JanSharp
         private const int SpongeSize = 41;
         private const int SpongeLineDrawingFrequency = 8;
 
-        [HideInInspector] [System.NonSerialized] public Color[] colors;
-        [HideInInspector] [System.NonSerialized] public int lineDrawingFrequency;
-        [HideInInspector] [System.NonSerialized] public int size;
-        [HideInInspector] [System.NonSerialized] public int halfSize;
+        [HideInInspector][System.NonSerialized] public Color[] colors;
+        [HideInInspector][System.NonSerialized] public int lineDrawingFrequency;
+        [HideInInspector][System.NonSerialized] public int size;
+        [HideInInspector][System.NonSerialized] public int halfSize;
 
         private const int ActionBitCount = 21;
         private const int AxisBitCount = 10;
@@ -139,16 +138,16 @@ namespace JanSharp
                 indicator.localScale = isSponge ? chalkboard.spongeScale : chalkboard.chalkScale;
                 if (!holding)
                     return;
-                var width = texture.width;
-                var height = texture.height;
-                var localHitPos = chalkboard.boardParent.InverseTransformPoint(hit.point);
-                var blPos = chalkboard.bottomLeft.localPosition;
-                var trPos = chalkboard.topRight.localPosition;
+                int width = texture.width;
+                int height = texture.height;
+                Vector3 localHitPos = chalkboard.boardParent.InverseTransformPoint(hit.point);
+                Vector3 blPos = chalkboard.bottomLeft.localPosition;
+                Vector3 trPos = chalkboard.topRight.localPosition;
                 int x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * width, halfSize, width - halfSize - 1);
                 int y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * height, halfSize, height - halfSize - 1);
                 if (hasPrev)
                 {
-                    var time = Time.time;
+                    float time = Time.time;
                     if (x == prevX && y == prevY)
                     {
                         movementStartTime = time;
@@ -210,17 +209,17 @@ namespace JanSharp
             if (changedBoard)
             {
                 lastSyncedChalkboard = chalkboard;
-                #if ChalkboardDebug
+#if ChalkboardDebug
                 Debug.Log($"<dlt> adding switch to board id: {chalkboard.boardId}");
-                #endif
+#endif
                 // y == 1 is an invalid point, so it means "switch to board [x]" instead
                 pointsStage[(pointsStageStartIndex + (pointsStageCount++)) % pointsStage.Length]
                     = chalkboard.boardId | (IntSwitchToBoardY << AxisBitCount);
             }
 
-            #if ChalkboardDebug
+#if ChalkboardDebug
             Debug.Log($"<dlt> adding point x: {x}, y: {y}, hasPrev: {hasPrev}");
-            #endif
+#endif
             pointsStage[(pointsStageStartIndex + (pointsStageCount++)) % pointsStage.Length]
                 = x | (y << AxisBitCount) | (hasPrev ? IntPointHasPrev : 0);
             Networking.SetOwner(Networking.LocalPlayer, this.gameObject);
@@ -242,9 +241,9 @@ namespace JanSharp
 
         public override void OnPreSerialization()
         {
-            #if ChalkboardDebug
+#if ChalkboardDebug
             Debug.Log($"<dlt> sending {System.Math.Min(pointsStageCount, 3)} actions");
-            #endif
+#endif
             syncedActions = 0UL;
             if (pointsStageCount == 0 || ignoreNextSync)
                 return;
@@ -271,9 +270,9 @@ namespace JanSharp
 
         public override void OnPostSerialization(SerializationResult result)
         {
-            #if ChalkboardDebug
+#if ChalkboardDebug
             Debug.Log($"<dlt> on post: success: {result.success}, byteCount: {result.byteCount}");
-            #endif
+#endif
             if (!result.success)
             {
                 // If it wasn't successful, retry.
@@ -306,9 +305,9 @@ namespace JanSharp
                 int y = (point >> AxisBitCount) & IntAxisBits;
                 if (y == IntSwitchToBoardY)
                 {
-                    #if ChalkboardDebug
+#if ChalkboardDebug
                     Debug.Log($"<dlt> received switch to board id: {x}");
-                    #endif
+#endif
                     if (i != 0 && lastSyncedChalkboard != null) // update the previous texture before switching
                         lastSyncedChalkboard.UpdateTextureSlow();
                     lastSyncedChalkboard = chalkboardManager.chalkboards[x];
@@ -318,9 +317,9 @@ namespace JanSharp
                 {
                     if ((point & IntPointHasPrev) == 0)
                         hasPrev = false;
-                    #if ChalkboardDebug
+#if ChalkboardDebug
                     Debug.Log($"<dlt> received point x: {x}, y: {y} hasPrev: {((point & IntPointHasPrev) != 0)}");
-                    #endif
+#endif
                     if (lastSyncedChalkboard == null)
                         Debug.LogWarning($"<dlt> received point before receiving any switch to a board?!", this);
                     else
