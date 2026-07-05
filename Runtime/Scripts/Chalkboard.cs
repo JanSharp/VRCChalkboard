@@ -35,7 +35,7 @@ namespace JanSharp
 
         [HideInInspector] public int boardId;
         [HideInInspector] public Transform boardParent;
-        [HideInInspector] public ChalkboardManager chalkboardManager;
+        [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
         [HideInInspector] public Vector3 indicatorScale;
         private int localUsageCount;
         private const int AttemptToTakeOwnershipInterval = 250;

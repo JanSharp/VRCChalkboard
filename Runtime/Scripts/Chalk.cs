@@ -20,8 +20,8 @@ namespace JanSharp
         [SerializeField] private Transform indicator;
         [FormerlySerializedAs("isSponge")]
         [SerializeField] public bool isEraser;
-        [HideInInspector] public UpdateManager updateManager;
-        [HideInInspector] public ChalkboardManager chalkboardManager;
+        [HideInInspector][SingletonReference] public UpdateManager updateManager;
+        [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
         [HideInInspector] public int chalkId;
         // for UpdateManager
         private int customUpdateInternalIndex;
