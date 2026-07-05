@@ -12,29 +12,34 @@ namespace JanSharp
     {
         public Transform bottomLeft;
         public Transform topRight;
-        public Material material;
-        public string texturePropertyName = "_MainTex";
+        public Renderer targetRenderer;
+        public Renderer dummyRenderer;
         public Slider progressBar;
+        public string texturePropertyName = "_MainTex";
+        public Material blitMaterial;
+
+        private int texturePropId;
+        private int colorPropId;
+        private int radiusPropId;
+        private int fromToPropId;
+        private int fromToArrayPropId;
+
+        private Texture blankTexture;
+        private RenderTexture tempTexture;
+        private RenderTexture activeTexture;
+        private MaterialPropertyBlock mpb;
+        private Vector4[] fromToBatch = new Vector4[32];
+
+        [System.NonSerialized] public int width;
+        [System.NonSerialized] public int height;
 
         [HideInInspector] public int boardId;
         [HideInInspector] public Transform boardParent;
         [HideInInspector] public ChalkboardManager chalkboardManager;
-        [HideInInspector][System.NonSerialized] public Texture2D texture;
-        [HideInInspector] public Vector3 chalkScale;
-        [HideInInspector] public Vector3 spongeScale;
-        private Color[] initialPixels;
-        private const float fastUpdateDelayPerPixel = (1f / 15f) / (1024 * 512);
-        private const float slowUpdateDelayPerPixel = (1f / 4f) / (1024 * 512);
-        private const float superSlowUpdateDelayPerPixel = 10f / (1024 * 512);
-        private float fastUpdateDelay;
-        private float slowUpdateDelay;
-        private float superSlowUpdateDelay;
-        private bool fastUpdating;
-        private bool slowUpdating;
-        private bool superSlowUpdating;
+        [HideInInspector] public Vector3 indicatorScale;
         private int localUsageCount;
         private const int AttemptToTakeOwnershipInterval = 250;
-        private ulong[] allActions;
+        private ulong[] allActions = new ulong[64];
         private int allActionsCount;
         private ulong currentActions;
         private int currentActionsIndex;
@@ -76,21 +81,103 @@ namespace JanSharp
         private bool somebodyIsCatchingUp;
         private bool ignoreNextSync = true;
 
+#if UNITY_EDITOR && !COMPILER_UDONSHARP
+        private void Reset()
+        {
+            // Runtime/Materials/ChalkboardBlit.mat
+            string path = UnityEditor.AssetDatabase.GUIDToAssetPath("820cf1b2fb12ef97d87a2ce6b7288e63");
+            blitMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
+        }
+#endif
+
         private void Start()
         {
-            allActions = new ulong[64];
-            texture = (Texture2D)material.GetTexture(texturePropertyName);
-            // ok so this seems to be using about 9MB for a 1024x512 texture
-            // if there was no overhead that should be 2MB
-            // note that this is also based on one single test in the editor with 3 boards in the scene
-            // however considering this saves us having to loop through all pixels to reset the color
-            // well I really can't say it is a good option, but it is an option that allows us to
-            // reset the board to the initial state in 2ms instead of 1.5s which it is when looping
-            // through all pixels to reset them takes (first a GetPixels call, then the loop, then SetPixels)
-            initialPixels = texture.GetPixels();
-            fastUpdateDelay = fastUpdateDelayPerPixel * initialPixels.Length;
-            slowUpdateDelay = slowUpdateDelayPerPixel * initialPixels.Length;
-            superSlowUpdateDelay = superSlowUpdateDelayPerPixel * initialPixels.Length;
+            texturePropId = VRCShader.PropertyToID(texturePropertyName);
+            colorPropId = VRCShader.PropertyToID("_Color");
+            radiusPropId = VRCShader.PropertyToID("_Radius");
+            fromToPropId = VRCShader.PropertyToID("_FromTo");
+            fromToArrayPropId = VRCShader.PropertyToID("_FromToArray");
+
+            blankTexture = targetRenderer.sharedMaterial.GetTexture(texturePropId);
+            width = blankTexture.width;
+            height = blankTexture.height;
+            // https://creators.vrchat.com/worlds/udon/vrc-graphics/
+            // Meta Quest Exceptions
+            // VRCGraphics.Blit will not work on the Quest GPU unless you:
+            // Add ZTest Always to the shader OR Turn off the depth on the target RenderTexture.
+            // Failing to do so will cause the operation to fail.
+            //
+            // I am going to assume that depth 0 means turning off depth,
+            // but the shader also has ZTest Always so it doesn't really matter.
+            tempTexture = new RenderTexture(width, height, depth: 0);
+            activeTexture = new RenderTexture(width, height, depth: 0);
+
+            dummyRenderer.sharedMaterial = blitMaterial;
+            blitMaterial = dummyRenderer.material; // Create a new instance of the material.
+            Destroy(dummyRenderer);
+            blitMaterial.SetTexture("_BlankTex", blankTexture);
+
+            mpb = new MaterialPropertyBlock();
+            mpb.SetTexture(texturePropId, activeTexture);
+            targetRenderer.SetPropertyBlock(mpb);
+
+            ClearBlit();
+        }
+
+        private void ClearBlit()
+        {
+            VRCGraphics.Blit(blankTexture, activeTexture, blitMaterial, pass: 0);
+        }
+
+        private void DrawPointBlit(Vector2 point)
+        {
+            blitMaterial.SetVector(fromToPropId, point);
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 1);
+            SwapRenderTextures();
+        }
+
+        private void ErasePointBlit(Vector2 point)
+        {
+            blitMaterial.SetVector(fromToPropId, point);
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 2);
+            SwapRenderTextures();
+        }
+
+        private void DrawLineBlit(Vector2 from, Vector2 to)
+        {
+            blitMaterial.SetVector(fromToPropId, new Vector4(from.x, from.y, to.x, to.y));
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 3);
+            SwapRenderTextures();
+        }
+
+        private void EraseLineBlit(Vector2 from, Vector2 to)
+        {
+            blitMaterial.SetVector(fromToPropId, new Vector4(from.x, from.y, to.x, to.y));
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 4);
+            SwapRenderTextures();
+        }
+
+        private void DrawLinesBlit() // TODO: Use this when drawing many lines.
+        {
+            blitMaterial.SetVectorArray(fromToArrayPropId, fromToBatch);
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 5);
+            SwapRenderTextures();
+        }
+
+        private void EraseLinesBlit() // TODO: Use this when drawing many lines.
+        {
+            blitMaterial.SetVectorArray(fromToArrayPropId, fromToBatch);
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 6);
+            SwapRenderTextures();
+        }
+
+        private void SwapRenderTextures()
+        {
+            RenderTexture swap = tempTexture;
+            tempTexture = activeTexture;
+            activeTexture = swap;
+            mpb.SetTexture(texturePropId, activeTexture);
+            targetRenderer.SetPropertyBlock(mpb);
         }
 
         // fast is kept completely separate from slow because when multiple people are drawing
@@ -99,51 +186,6 @@ namespace JanSharp
         // per frame in general, so a total of ~19 updates. Still irregular but at least
         // it's updating quickly and the logic is simple
 
-        public void UpdateTextureFast()
-        {
-            if (fastUpdating)
-                return;
-            fastUpdating = true;
-            SendCustomEventDelayedSeconds(nameof(UpdateTextureFastDelayed), fastUpdateDelay);
-        }
-
-        public void UpdateTextureFastDelayed()
-        {
-            texture.Apply();
-            fastUpdating = false;
-        }
-
-        public void UpdateTextureSlow()
-        {
-            if (slowUpdating)
-                return;
-            slowUpdating = true;
-            SendCustomEventDelayedSeconds(nameof(UpdateTextureSlowDelayed), slowUpdateDelay);
-        }
-
-        public void UpdateTextureSlowDelayed()
-        {
-            if ((Networking.LocalPlayer.GetPosition() - this.transform.position).magnitude > 64f)
-                UpdateTextureSuperSlow();
-            else
-                texture.Apply();
-            slowUpdating = false;
-        }
-
-        public void UpdateTextureSuperSlow()
-        {
-            if (superSlowUpdating)
-                return;
-            superSlowUpdating = true;
-            SendCustomEventDelayedSeconds(nameof(UpdateTextureSuperSlowDelayed), superSlowUpdateDelay);
-        }
-
-        public void UpdateTextureSuperSlowDelayed()
-        {
-            texture.Apply();
-            superSlowUpdating = false;
-        }
-
         public void Clear()
         {
             SendCustomNetworkEvent(NetworkEventTarget.All, nameof(ClearInternal));
@@ -151,7 +193,7 @@ namespace JanSharp
 
         public void ClearInternal()
         {
-            texture.SetPixels(initialPixels);
+            ClearBlit();
             allActions = new ulong[64]; // to free up that memory
             allActionsCount = 0;
             currentActions = 0;
@@ -171,7 +213,6 @@ namespace JanSharp
             catchUpQueue = null;
             catchUpQueueCount = 0; // reset to stop CatchUpWithQueue if it's running
             catchUpQueueIndex = 0; // reset to stop CatchUpWithQueue if it's running
-            UpdateTextureSlow();
         }
 
 
@@ -259,54 +300,27 @@ namespace JanSharp
             allActions[allActionsCount++] = actions;
         }
 
+        // TODO: Change the way points are determined to not care about the exact pixel location anymore, but
+        // rather always use the full number range that is available to us as a fractional value form 0 to 1.
+
         private void DrawPointInternal(Chalk chalk, int x, int y)
         {
-            if (chalk.isSponge)
-            {
-                texture.SetPixels(x - chalk.halfSize, y - chalk.halfSize, chalk.size, chalk.size, chalk.colors);
-            }
+            blitMaterial.SetColor(colorPropId, chalk.color);
+            blitMaterial.SetFloat(radiusPropId, chalk.radius);
+            if (chalk.isEraser)
+                ErasePointBlit(new Vector2(x + 0.5f, y + 0.5f));
             else
-            {
-                int blX = x - chalk.halfSize;
-                int blY = y - chalk.halfSize;
-                int trX = x + chalk.halfSize;
-                int trY = y + chalk.halfSize;
-                chalk.colors[0] = texture.GetPixel(blX, blY);
-                chalk.colors[4] = texture.GetPixel(trX, blY);
-                chalk.colors[20] = texture.GetPixel(blX, trY);
-                chalk.colors[24] = texture.GetPixel(trX, trY);
-                texture.SetPixels(blX, blY, chalk.size, chalk.size, chalk.colors);
-            }
+                DrawPointBlit(new Vector2(x + 0.5f, y + 0.5f));
         }
 
         private void DrawLineInternal(Chalk chalk, int fromX, int fromY, int toX, int toY)
         {
-            Vector2 delta = new Vector2(toX - fromX, toY - fromY);
-            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y)) // horizontal
-            {
-                int stepX = System.Math.Sign(delta.x) * chalk.lineDrawingFrequency;
-                float stepY = (delta.y / Mathf.Abs(delta.x)) * chalk.lineDrawingFrequency;
-                float y = fromY;
-                if (fromX < toX)
-                    for (int x = fromX + stepX; x <= toX - 1; x += stepX)
-                        DrawPointInternal(chalk, x, Mathf.RoundToInt(y += stepY));
-                else
-                    for (int x = fromX + stepX; x >= toX + 1; x += stepX)
-                        DrawPointInternal(chalk, x, Mathf.RoundToInt(y += stepY));
-            }
-            else // vertical
-            {
-                int stepY = System.Math.Sign(delta.y) * chalk.lineDrawingFrequency;
-                float stepX = (delta.x / Mathf.Abs(delta.y)) * chalk.lineDrawingFrequency;
-                float x = fromX;
-                if (fromY < toY)
-                    for (int y = fromY + stepY; y <= toY - 1; y += stepY)
-                        DrawPointInternal(chalk, Mathf.RoundToInt(x += stepX), y);
-                else
-                    for (int y = fromY + stepY; y >= toY + 1; y += stepY)
-                        DrawPointInternal(chalk, Mathf.RoundToInt(x += stepX), y);
-            }
-            DrawPointInternal(chalk, toX, toY);
+            blitMaterial.SetColor(colorPropId, chalk.color);
+            blitMaterial.SetFloat(radiusPropId, chalk.radius);
+            if (chalk.isEraser)
+                EraseLineBlit(new Vector2(fromX + 0.5f, fromY + 0.5f), new Vector2(toX + 0.5f, toY + 0.5f));
+            else
+                DrawLineBlit(new Vector2(fromX + 0.5f, fromY + 0.5f), new Vector2(toX + 0.5f, toY + 0.5f));
         }
 
         public override void OnPlayerJoined(VRCPlayerApi player)
@@ -530,13 +544,11 @@ namespace JanSharp
 
         private void ProcessActions(ulong actions)
         {
-            bool doUpdateTexture = false;
             for (int i = 0; i < 3; i++)
             {
                 int point = (int)((actions >> (i * ActionBitCount)) & ActionBits);
                 if (point == IntUnusedAction)
                     break;
-                doUpdateTexture = true;
                 int x = point & IntAxisBits;
                 int y = (point >> AxisBitCount) & IntAxisBits;
                 if (y == IntSwitchToChalkY)
@@ -562,8 +574,6 @@ namespace JanSharp
                 }
             }
             AddToAllActionsInternal(actions);
-            if (doUpdateTexture)
-                UpdateTextureSlow();
         }
 
         public void CatchUpWithQueue()

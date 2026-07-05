@@ -1,5 +1,6 @@
 ﻿using UdonSharp;
 using UnityEngine;
+using UnityEngine.Serialization;
 using VRC.SDKBase;
 using VRC.Udon.Common;
 
@@ -12,9 +13,13 @@ namespace JanSharp
         [SerializeField] private Transform aimPoint;
         // 0: Default, 4: Water, 8: Interactive, 11: Environment
         [SerializeField] private LayerMask layerMask = (1 << 0) | (1 << 4) | (1 << 8) | (1 << 11);
-        [SerializeField] private Color color = Color.white;
+        [SerializeField] public Color color = Color.white;
+        [Min(0f)]
+        [SerializeField] public float thickness = 5f;
+        [System.NonSerialized] public float radius;
         [SerializeField] private Transform indicator;
-        [SerializeField] public bool isSponge;
+        [FormerlySerializedAs("isSponge")]
+        [SerializeField] public bool isEraser;
         [HideInInspector] public UpdateManager updateManager;
         [HideInInspector] public ChalkboardManager chalkboardManager;
         [HideInInspector] public int chalkId;
@@ -26,19 +31,6 @@ namespace JanSharp
         private int prevY;
         private float movementStartTime;
         private const float MaxDistance = 12f;
-
-        // NOTE: the indexes of the 4 corners for the chalk are still hard coded,
-        // but changing the chalk size isn't really supported anyway.
-        // 5x5 both looks the best and is pretty balanced in terms of performance
-        private const int ChalkSize = 5;
-        private const int ChalkLineDrawingFrequency = 2;
-        private const int SpongeSize = 41;
-        private const int SpongeLineDrawingFrequency = 8;
-
-        [HideInInspector][System.NonSerialized] public Color[] colors;
-        [HideInInspector][System.NonSerialized] public int lineDrawingFrequency;
-        [HideInInspector][System.NonSerialized] public int size;
-        [HideInInspector][System.NonSerialized] public int halfSize;
 
         private const int ActionBitCount = 21;
         private const int AxisBitCount = 10;
@@ -71,24 +63,10 @@ namespace JanSharp
         private bool localPlayerIsAlone = true;
         private Chalkboard lastSyncedChalkboard;
         private Chalkboard chalkboard;
-        private Texture2D texture;
 
         private void Start()
         {
-            if (isSponge)
-            {
-                lineDrawingFrequency = SpongeLineDrawingFrequency;
-                size = SpongeSize;
-            }
-            else
-            {
-                lineDrawingFrequency = ChalkLineDrawingFrequency;
-                size = ChalkSize;
-            }
-            halfSize = size / 2;
-            colors = new Color[size * size];
-            for (int i = 0; i < colors.Length; i++)
-                colors[i] = color;
+            radius = thickness / 2f;
         }
 
         public override void OnPickup()
@@ -132,20 +110,19 @@ namespace JanSharp
                         indicator.gameObject.SetActive(false);
                         return;
                     }
-                    texture = chalkboard.texture;
                 }
                 indicator.gameObject.SetActive(true);
                 indicator.SetPositionAndRotation(hit.point + hit.normal * 0.002f, chalkboard.bottomLeft.rotation);
-                indicator.localScale = isSponge ? chalkboard.spongeScale : chalkboard.chalkScale;
+                indicator.localScale = chalkboard.indicatorScale * thickness;
                 if (!holding)
                     return;
-                int width = texture.width;
-                int height = texture.height;
+                int width = chalkboard.width;
+                int height = chalkboard.height;
                 Vector3 localHitPos = chalkboard.boardParent.InverseTransformPoint(hit.point);
                 Vector3 blPos = chalkboard.bottomLeft.localPosition;
                 Vector3 trPos = chalkboard.topRight.localPosition;
-                int x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * width, halfSize, width - halfSize - 1);
-                int y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * height, halfSize, height - halfSize - 1);
+                int x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * width, radius, width - radius - 1);
+                int y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * height, radius, height - radius - 1);
                 if (hasPrev)
                 {
                     float time = Time.time;
@@ -160,7 +137,6 @@ namespace JanSharp
                 }
                 AddPointToSyncedPoints(x, y);
                 DrawFromPrevTo(x, y);
-                chalkboard.UpdateTextureFast();
             }
         }
 
@@ -291,13 +267,11 @@ namespace JanSharp
                 return;
             }
 
-            bool doUpdateTexture = false;
             for (int i = 0; i < 3; i++)
             {
                 int point = (int)((syncedActions >> (i * ActionBitCount)) & ActionBits);
                 if (point == IntUnusedAction)
                     break;
-                doUpdateTexture = true;
                 int x = point & IntAxisBits;
                 int y = (point >> AxisBitCount) & IntAxisBits;
                 if (y == IntSwitchToBoardY)
@@ -305,10 +279,7 @@ namespace JanSharp
 #if ChalkboardDebug
                     Debug.Log($"<dlt> received switch to board id: {x}");
 #endif
-                    if (i != 0 && lastSyncedChalkboard != null) // update the previous texture before switching
-                        lastSyncedChalkboard.UpdateTextureSlow();
                     lastSyncedChalkboard = chalkboardManager.chalkboards[x];
-                    texture = lastSyncedChalkboard.texture;
                 }
                 else
                 {
@@ -323,8 +294,6 @@ namespace JanSharp
                         DrawFromPrevTo(x, y);
                 }
             }
-            if (doUpdateTexture && lastSyncedChalkboard != null) // null check just in case there is some edge case with wrong order of packets
-                lastSyncedChalkboard.UpdateTextureSlow();
         }
     }
 }
