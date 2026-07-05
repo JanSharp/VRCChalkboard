@@ -125,7 +125,7 @@ namespace JanSharp
 
             dummyRenderer.sharedMaterial = blitMaterial;
             blitMaterial = dummyRenderer.material; // Create a new instance of the material.
-            Destroy(dummyRenderer);
+            Destroy(dummyRenderer.gameObject);
             blitMaterial.SetTexture("_BlankTex", blankTexture);
 
             mpb = new MaterialPropertyBlock();
