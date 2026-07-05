@@ -15,11 +15,11 @@ Shader "Hidden/Chalkboard Blit"
 
   #define ArraySize 32
 
-  sampler2D _MainTex;
-  float4 _MainTex_TexelSize; // float4(1 / width, 1 / height, width, height)
-  sampler2D _BlankTex;
-  half4 _Color;
-  float _Radius;
+  uniform sampler2D _MainTex;
+  uniform float4 _MainTex_TexelSize; // float4(1 / width, 1 / height, width, height)
+  uniform sampler2D _BlankTex;
+  uniform half4 _Color;
+  uniform float _Radius;
 
   struct InputData
   {
@@ -131,7 +131,7 @@ Shader "Hidden/Chalkboard Blit"
       #pragma vertex vert
       #pragma fragment frag
 
-      float4 _FromTo;
+      uniform float4 _FromTo;
 
       half4 frag(Interpolator i) : SV_Target
       {
@@ -152,7 +152,7 @@ Shader "Hidden/Chalkboard Blit"
       #pragma vertex vert
       #pragma fragment frag
 
-      float4 _FromTo;
+      uniform float4 _FromTo;
 
       half4 frag(Interpolator i) : SV_Target
       {
@@ -173,7 +173,7 @@ Shader "Hidden/Chalkboard Blit"
       #pragma vertex vert
       #pragma fragment frag
 
-      float4 _FromTo;
+      uniform float4 _FromTo;
 
       half4 frag(Interpolator i) : SV_Target
       {
@@ -194,7 +194,7 @@ Shader "Hidden/Chalkboard Blit"
       #pragma vertex vert
       #pragma fragment frag
 
-      float4 _FromTo;
+      uniform float4 _FromTo;
 
       half4 frag(Interpolator i) : SV_Target
       {
@@ -215,7 +215,7 @@ Shader "Hidden/Chalkboard Blit"
       #pragma vertex vert
       #pragma fragment frag
 
-      float4 _FromToArray[ArraySize];
+      uniform float4 _FromToArray[ArraySize];
 
       half4 frag(Interpolator i) : SV_Target
       {
@@ -236,7 +236,7 @@ Shader "Hidden/Chalkboard Blit"
       #pragma vertex vert
       #pragma fragment frag
 
-      float4 _FromToArray[ArraySize];
+      uniform float4 _FromToArray[ArraySize];
 
       half4 frag(Interpolator i) : SV_Target
       {
