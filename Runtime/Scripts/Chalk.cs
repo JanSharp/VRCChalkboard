@@ -44,7 +44,15 @@ namespace JanSharp
         private const int IntPointHasPrev = 0x100000;
         private const int IntActionBits = 0x1fffff;
         private const int IntUnusedAction = 0; // x + y
-        private const int IntSwitchToBoardY = 1; // just y
+        /// <summary>
+        /// <para>With y 0 it is a special action. x also being 0 means it is unused. Non zero x means it is a
+        /// switch to a board with an index of <c>x - 1</c>.</para>
+        /// </summary>
+        private const int IntSpecialY = 0; // just y
+        private const int FirstValidX = 0;
+        private const int FirstValidY = 1;
+        private const int SyncedResolution = 1024;
+        private const int HighestSyncedAxisValue = 1023;
         private const int IntAxisBits = 0x3ff;
         private bool ignoreNextSync = true;
 
@@ -116,13 +124,11 @@ namespace JanSharp
                 indicator.localScale = chalkboard.indicatorScale * thickness;
                 if (!holding)
                     return;
-                int width = chalkboard.width;
-                int height = chalkboard.height;
                 Vector3 localHitPos = chalkboard.boardParent.InverseTransformPoint(hit.point);
                 Vector3 blPos = chalkboard.bottomLeft.localPosition;
                 Vector3 trPos = chalkboard.topRight.localPosition;
-                int x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * width, radius, width - radius - 1);
-                int y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * height, radius, height - radius - 1);
+                int x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * SyncedResolution, FirstValidX, HighestSyncedAxisValue);
+                int y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * SyncedResolution, FirstValidY, HighestSyncedAxisValue);
                 if (hasPrev)
                 {
                     float time = Time.time;
@@ -185,9 +191,9 @@ namespace JanSharp
 #if ChalkboardDebug
                 Debug.Log($"<dlt> adding switch to board id: {chalkboard.boardId}");
 #endif
-                // y == 1 is an invalid point, so it means "switch to board [x]" instead
+                // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
                 pointsStage[(pointsStageStartIndex + (pointsStageCount++)) % pointsStage.Length]
-                    = chalkboard.boardId | (IntSwitchToBoardY << AxisBitCount);
+                    = (chalkboard.boardId + 1) | (IntSpecialY << AxisBitCount);
             }
 
 #if ChalkboardDebug
@@ -274,7 +280,7 @@ namespace JanSharp
                     break;
                 int x = point & IntAxisBits;
                 int y = (point >> AxisBitCount) & IntAxisBits;
-                if (y == IntSwitchToBoardY)
+                if (y == IntSpecialY)
                 {
 #if ChalkboardDebug
                     Debug.Log($"<dlt> received switch to board id: {x}");

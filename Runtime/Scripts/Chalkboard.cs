@@ -30,9 +30,6 @@ namespace JanSharp
         private MaterialPropertyBlock mpb;
         private Vector4[] fromToBatch = new Vector4[32];
 
-        [System.NonSerialized] public int width;
-        [System.NonSerialized] public int height;
-
         [HideInInspector] public int boardId;
         [HideInInspector] public Transform boardParent;
         [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
@@ -51,8 +48,22 @@ namespace JanSharp
         private const ulong ActionBits = 0x1fffffUL;
         private const int IntPointHasPrev = 0x100000;
         private const int IntUnusedAction = 0; // x + y
-        private const int IntSwitchToChalkY = 1; // just y
+        /// <summary>
+        /// <para>With y 0 it is a special action. x also being 0 means it is unused. Non zero x means it is a
+        /// switch to a chalk with an index of <c>x - 1</c>.</para>
+        /// </summary>
+        private const int IntSpecialY = 0; // just y
         private const int IntAxisBits = 0x3ff;
+        /// <summary>
+        /// <para>Dividing by this value to convert synced values into 0-1 range is never actually going to
+        /// reach 1. However since y 0 is special, well, y 0 is also never going to get reached. So it is
+        /// almost consistent, it is just x which could be 0.</para>
+        /// <para>The benefit to dividing by 1024 rather than 1023 is that steps will actually be aligned with
+        /// pixels if we assume the texture to be powers of two, which is likely.</para>
+        /// <para>Also note that with the <see cref="pixelCenterShift"/>, using 1023 could exceed 1.</para>
+        /// </summary>
+        private const float FloatSyncedResolution = 1024f;
+        private Vector2 pixelCenterShift = new Vector2(0.5f, 0.5f);
         private Chalk prevChalk;
         private int prevX;
         private int prevY;
@@ -99,8 +110,8 @@ namespace JanSharp
             fromToArrayPropId = VRCShader.PropertyToID("_FromToArray");
 
             blankTexture = targetRenderer.sharedMaterial.GetTexture(texturePropId);
-            width = blankTexture.width;
-            height = blankTexture.height;
+            int width = blankTexture.width;
+            int height = blankTexture.height;
             // https://creators.vrchat.com/worlds/udon/vrc-graphics/
             // Meta Quest Exceptions
             // VRCGraphics.Blit will not work on the Quest GPU unless you:
@@ -254,8 +265,8 @@ namespace JanSharp
             if (chalk == prevChalk)
                 return;
             prevChalk = chalk;
-            // y == 1 is an invalid point, so it means "switch to chalk [x]" instead
-            AddAction(chalk.chalkId | (IntSwitchToChalkY << AxisBitCount));
+            // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
+            AddAction((chalk.chalkId + 1) | (IntSpecialY << AxisBitCount));
             prevX = 0;
             prevY = 0;
         }
@@ -308,9 +319,9 @@ namespace JanSharp
             blitMaterial.SetColor(colorPropId, chalk.color);
             blitMaterial.SetFloat(radiusPropId, chalk.radius);
             if (chalk.isEraser)
-                ErasePointBlit(new Vector2(x + 0.5f, y + 0.5f));
+                ErasePointBlit((new Vector2(x, y) + pixelCenterShift) / FloatSyncedResolution);
             else
-                DrawPointBlit(new Vector2(x + 0.5f, y + 0.5f));
+                DrawPointBlit((new Vector2(x, y) + pixelCenterShift) / FloatSyncedResolution);
         }
 
         private void DrawLineInternal(Chalk chalk, int fromX, int fromY, int toX, int toY)
@@ -318,9 +329,13 @@ namespace JanSharp
             blitMaterial.SetColor(colorPropId, chalk.color);
             blitMaterial.SetFloat(radiusPropId, chalk.radius);
             if (chalk.isEraser)
-                EraseLineBlit(new Vector2(fromX + 0.5f, fromY + 0.5f), new Vector2(toX + 0.5f, toY + 0.5f));
+                EraseLineBlit(
+                    (new Vector2(fromX, fromY) + pixelCenterShift) / FloatSyncedResolution,
+                    (new Vector2(toX, toY) + pixelCenterShift) / FloatSyncedResolution);
             else
-                DrawLineBlit(new Vector2(fromX + 0.5f, fromY + 0.5f), new Vector2(toX + 0.5f, toY + 0.5f));
+                DrawLineBlit(
+                    (new Vector2(fromX, fromY) + pixelCenterShift) / FloatSyncedResolution,
+                    (new Vector2(toX, toY) + pixelCenterShift) / FloatSyncedResolution);
         }
 
         public override void OnPlayerJoined(VRCPlayerApi player)
@@ -551,12 +566,12 @@ namespace JanSharp
                     break;
                 int x = point & IntAxisBits;
                 int y = (point >> AxisBitCount) & IntAxisBits;
-                if (y == IntSwitchToChalkY)
+                if (y == IntSpecialY)
                 {
 #if ChalkboardDebug
-                    Debug.Log($"<dlt> processing switch to chalk id: {x}");
+                    Debug.Log($"<dlt> processing switch to chalk id: {x - 1}");
 #endif
-                    receivedChalk = chalkboardManager.chalks[x];
+                    receivedChalk = chalkboardManager.chalks[x - 1];
                 }
                 else
                 {

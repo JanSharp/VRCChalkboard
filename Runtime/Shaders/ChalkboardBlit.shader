@@ -41,7 +41,7 @@ Shader "Hidden/Chalkboard Blit"
     return o;
   }
 
-  float2 getScaledUV(float2 uv)
+  float2 getScaledPoint(float2 uv)
   {
     float width = _MainTex_TexelSize.z;
     float height = _MainTex_TexelSize.w;
@@ -63,10 +63,10 @@ Shader "Hidden/Chalkboard Blit"
 
     for (int i = 0; i < ArraySize; i++)
     {
-      float2 from = fromToArray[i].xy;
+      float2 from = getScaledPoint(fromToArray[i].xy);
       if (from.x < 0)
         break;
-      float2 to = fromToArray[i].zw;
+      float2 to = getScaledPoint(fromToArray[i].zw);
       smallestDistance = min(smallestDistance, calcDistanceToLine(from, to, scaledUV));
     }
 
@@ -135,8 +135,8 @@ Shader "Hidden/Chalkboard Blit"
 
       half4 frag(Interpolator i) : SV_Target
       {
-        float2 scaledUV = getScaledUV(i.uv);
-        float distance = length(_FromTo.xy - scaledUV);
+        float2 scaledUV = getScaledPoint(i.uv);
+        float distance = length(getScaledPoint(_FromTo.xy) - scaledUV);
         return getDrawnColor(i.uv, distance);
       }
 
@@ -156,8 +156,8 @@ Shader "Hidden/Chalkboard Blit"
 
       half4 frag(Interpolator i) : SV_Target
       {
-        float2 scaledUV = getScaledUV(i.uv);
-        float distance = length(_FromTo.xy - scaledUV);
+        float2 scaledUV = getScaledPoint(i.uv);
+        float distance = length(getScaledPoint(_FromTo.xy) - scaledUV);
         return getErasedColor(i.uv, distance);
       }
 
@@ -177,8 +177,8 @@ Shader "Hidden/Chalkboard Blit"
 
       half4 frag(Interpolator i) : SV_Target
       {
-        float2 scaledUV = getScaledUV(i.uv);
-        float distance = calcDistanceToLine(_FromTo.xy, _FromTo.zw, scaledUV);
+        float2 scaledUV = getScaledPoint(i.uv);
+        float distance = calcDistanceToLine(getScaledPoint(_FromTo.xy), getScaledPoint(_FromTo.zw), scaledUV);
         return getDrawnColor(i.uv, distance);
       }
 
@@ -198,8 +198,8 @@ Shader "Hidden/Chalkboard Blit"
 
       half4 frag(Interpolator i) : SV_Target
       {
-        float2 scaledUV = getScaledUV(i.uv);
-        float distance = calcDistanceToLine(_FromTo.xy, _FromTo.zw, scaledUV);
+        float2 scaledUV = getScaledPoint(i.uv);
+        float distance = calcDistanceToLine(getScaledPoint(_FromTo.xy), getScaledPoint(_FromTo.zw), scaledUV);
         return getErasedColor(i.uv, distance);
       }
 
@@ -219,7 +219,7 @@ Shader "Hidden/Chalkboard Blit"
 
       half4 frag(Interpolator i) : SV_Target
       {
-        float2 scaledUV = getScaledUV(i.uv);
+        float2 scaledUV = getScaledPoint(i.uv);
         float distance = findSmallestDistance(_FromToArray, scaledUV);
         return getDrawnColor(i.uv, distance);
       }
@@ -240,7 +240,7 @@ Shader "Hidden/Chalkboard Blit"
 
       half4 frag(Interpolator i) : SV_Target
       {
-        float2 scaledUV = getScaledUV(i.uv);
+        float2 scaledUV = getScaledPoint(i.uv);
         float distance = findSmallestDistance(_FromToArray, scaledUV);
         return getErasedColor(i.uv, distance);
       }
