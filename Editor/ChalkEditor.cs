@@ -24,7 +24,6 @@ namespace JanSharp
             SerializedObject chalkProxy = new SerializedObject(chalk);
             chalkProxy.FindProperty(nameof(Chalk.updateManager)).objectReferenceValue = updateManager;
             chalkProxy.FindProperty(nameof(Chalk.chalkboardManager)).objectReferenceValue = chalkboardManager;
-            chalkProxy.FindProperty(nameof(Chalk.chalkId)).intValue = chalkboardManager == null ? -1 : ChalkboardManagerOnBuild.GetChalkId(chalkboardManager, chalk);
             chalkProxy.ApplyModifiedProperties();
 
             return updateManager != null && chalkboardManager != null;

@@ -1,71 +1,63 @@
 using System.Collections.Generic;
 using System.Linq;
-using UdonSharp;
 using UnityEditor;
 using UnityEngine;
 
 namespace JanSharp
 {
-    // TODO: make sure this is unique to each scene
+    [InitializeOnLoad]
     internal static class ChalkboardManagerOnBuild
     {
-        public static List<Chalkboard> allBoards;
-        public static List<Chalk> allChalks;
+        private static Chalkboard[] allBoards;
+        private static Chalk[] allChalks;
 
-        static ChalkboardManagerOnBuild() => JanSharp.OnBuildUtil.RegisterType<ChalkboardManager>(OnBuild);
-
-        private static bool OnBuild(ChalkboardManager manager)
+        static ChalkboardManagerOnBuild()
         {
-            SerializedObject managerProxy = new SerializedObject(manager);
-            Cleanup(ref allBoards, managerProxy.FindProperty(nameof(ChalkboardManager.chalkboards)), (board, id) =>
-            {
-                SerializedObject boardProxy = new SerializedObject(board);
-                boardProxy.FindProperty(nameof(Chalkboard.boardId)).intValue = id;
-                boardProxy.ApplyModifiedProperties();
-            });
-            Cleanup(ref allChalks, managerProxy.FindProperty(nameof(ChalkboardManager.chalks)), (chalk, id) =>
-            {
-                SerializedObject chalkProxy = new SerializedObject(chalk);
-                chalkProxy.FindProperty(nameof(Chalk.chalkId)).intValue = id;
-                chalkProxy.ApplyModifiedProperties();
-            });
+            OnBuildUtil.RegisterTypeCumulative<Chalkboard>(OnChalkboardsBuild, order: -10);
+            OnBuildUtil.RegisterTypeCumulative<Chalk>(OnChalkBuild, order: -10);
+            OnBuildUtil.RegisterType<ChalkboardManager>(OnBuild, order: 0);
+        }
+
+        private static bool OnChalkboardsBuild(IEnumerable<Chalkboard> chalkboards)
+        {
+            allBoards = chalkboards.ToArray();
             return true;
         }
 
-        private static void Cleanup<T>(ref List<T> allValues, SerializedProperty allValuesProperty, System.Action<T, int> setId)
-            where T : UdonSharpBehaviour
+        private static bool OnChalkBuild(IEnumerable<Chalk> chalks)
         {
-            allValues = allValues ?? new List<T>();
-            if (allValues.Any(b => b == null))
+            allChalks = chalks.ToArray();
+            return true;
+        }
+
+        private static bool OnBuild(ChalkboardManager manager)
+        {
+            SerializedObject so = new SerializedObject(manager);
+            EditorUtil.SetArrayProperty(
+                so.FindProperty(nameof(ChalkboardManager.chalkboards)),
+                allBoards,
+                (p, v) => p.objectReferenceValue = v);
+            EditorUtil.SetArrayProperty(
+                so.FindProperty(nameof(ChalkboardManager.chalks)),
+                allChalks,
+                (p, v) => p.objectReferenceValue = v);
+            so.ApplyModifiedProperties();
+
+            SetIds(allBoards, nameof(Chalkboard.boardId));
+            SetIds(allChalks, nameof(Chalk.chalkId));
+
+            return true;
+        }
+
+        private static void SetIds<T>(T[] allValues, string idPropertyName)
+            where T : Object
+        {
+            for (int i = 0; i < allValues.Length; i++)
             {
-                allValues.RemoveAll(b => b == null);
-                for (int i = 0; i < allValues.Count; i++)
-                    setId(allValues[i], i);
+                SerializedObject so = new SerializedObject(allValues[i]);
+                so.FindProperty(idPropertyName).intValue = i;
+                so.ApplyModifiedProperties();
             }
-            EditorUtil.SetArrayProperty(allValuesProperty, allValues, (p, v) => p.objectReferenceValue = v);
-        }
-
-        public static int GetBoardId(ChalkboardManager manager, Chalkboard board)
-        {
-            return GetId(ref allBoards, manager, nameof(ChalkboardManager.chalkboards), board);
-        }
-
-        public static int GetChalkId(ChalkboardManager manager, Chalk chalk)
-        {
-            return GetId(ref allChalks, manager, nameof(ChalkboardManager.chalks), chalk);
-        }
-
-        private static int GetId<T>(ref List<T> allValues, ChalkboardManager manager, string propertyName, T value) where T : Object
-        {
-            allValues = allValues ?? new List<T>();
-            int index = allValues.FindIndex(b => b.Equals(value));
-            if (index != -1)
-                return index;
-            allValues.Add(value);
-            SerializedObject managerProxy = new SerializedObject(manager);
-            EditorUtil.AppendProperty(managerProxy.FindProperty(propertyName), p => p.objectReferenceValue = value);
-            managerProxy.ApplyModifiedProperties();
-            return allValues.Count - 1;
         }
     }
 }
