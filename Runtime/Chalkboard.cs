@@ -18,7 +18,7 @@ namespace JanSharp
 
         [HideInInspector] public int boardId;
         [HideInInspector] public Transform boardParent;
-        [HideInInspector] public ChalkboardManager chalkboardManager;
+        [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
         [HideInInspector][System.NonSerialized] public Texture2D texture;
         [HideInInspector] public Vector3 chalkScale;
         [HideInInspector] public Vector3 spongeScale;

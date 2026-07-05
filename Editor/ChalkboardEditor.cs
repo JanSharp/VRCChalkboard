@@ -6,40 +6,27 @@ namespace JanSharp
     [InitializeOnLoad]
     internal static class ChalkboardOnBuildRegister
     {
-        static ChalkboardOnBuildRegister() => JanSharp.OnBuildUtil.RegisterType<Chalkboard>(OnBuild);
+        static ChalkboardOnBuildRegister() => OnBuildUtil.RegisterType<Chalkboard>(OnBuild);
 
         private static bool OnBuild(Chalkboard chalkboard)
         {
-            ChalkboardManager chalkboardManager = GameObject.Find("/ChalkboardManager")?.GetComponent<ChalkboardManager>();
+            bool success = true;
+            SerializedObject so = new SerializedObject(chalkboard);
 
-            if (chalkboardManager == null)
-                Debug.LogError("Chalkboard requires a GameObject that must be at the root of the scene with the "
-                    + "exact name 'ChalkboardManager' which has the 'ChalkboardManager' UdonBehaviour.", chalkboard);
-
-            SerializedObject chalkboardProxy = new SerializedObject(chalkboard);
-
-            chalkboardProxy.FindProperty(nameof(Chalkboard.chalkboardManager)).objectReferenceValue = chalkboardManager;
-
-            if (chalkboard.bottomLeft != null && chalkboard.topRight != null && chalkboard.material != null)
+            if (chalkboard.bottomLeft == null || chalkboard.topRight == null || chalkboard.material == null)
             {
-                Vector3 blPos = chalkboard.bottomLeft.position;
-                Vector3 trPos = chalkboard.topRight.position;
-
-                Vector3 vertical = chalkboard.bottomLeft.up;
-                Vector3 horizontal = chalkboard.bottomLeft.right;
-
-                // blPos.x + X * horizontal.x + Y * vertical.x = trPos.x
-                // blPos.y + X * horizontal.y + Y * vertical.y = trPos.y
-                // blPos.z + X * horizontal.z + Y * vertical.z = trPos.z
-
-                // blPos.x + X * horizontal.x + Y * vertical.x - trPos.x = 0
-                // blPos.y + X * horizontal.y + Y * vertical.y - trPos.y = 0
-                // blPos.z + X * horizontal.z + Y * vertical.z - trPos.z = 0
-
+                Debug.LogError($"{nameof(Chalkboard.bottomLeft)}, {nameof(Chalkboard.topRight)} and {nameof(Chalkboard.material)} must all be set.", chalkboard);
+                success = false;
+            }
+            else
+            {
                 Transform boardParent = chalkboard.bottomLeft.parent;
-                chalkboardProxy.FindProperty(nameof(Chalkboard.boardParent)).objectReferenceValue = boardParent;
+                so.FindProperty(nameof(Chalkboard.boardParent)).objectReferenceValue = boardParent;
                 if (chalkboard.topRight.parent != boardParent)
+                {
                     Debug.LogError($"{nameof(Chalkboard.bottomLeft)} and {nameof(Chalkboard.topRight)} must share the same parent", chalkboard);
+                    success = false;
+                }
 
                 Texture2D texture = (Texture2D)chalkboard.material.mainTexture;
                 Vector3 pixelsPerUnit = new Vector3(
@@ -50,17 +37,14 @@ namespace JanSharp
                 Vector3 lossyScale = boardParent.lossyScale;
 
                 Vector3 chalkScale = pixelsPerUnit * 5.75f;
-                chalkboardProxy.FindProperty(nameof(Chalkboard.chalkScale)).vector3Value = new Vector3(lossyScale.x * chalkScale.x, lossyScale.y * chalkScale.y, 0.01f);
+                so.FindProperty(nameof(Chalkboard.chalkScale)).vector3Value = new Vector3(lossyScale.x * chalkScale.x, lossyScale.y * chalkScale.y, 0.01f);
                 Vector3 spongeScale = pixelsPerUnit * 41f;
-                chalkboardProxy.FindProperty(nameof(Chalkboard.spongeScale)).vector3Value = new Vector3(lossyScale.x * spongeScale.x, lossyScale.y * spongeScale.y, 0.01f);
+                so.FindProperty(nameof(Chalkboard.spongeScale)).vector3Value = new Vector3(lossyScale.x * spongeScale.x, lossyScale.y * spongeScale.y, 0.01f);
             }
 
-            if (chalkboard.bottomLeft == null || chalkboard.topRight == null || chalkboard.material == null)
-                Debug.LogError($"{nameof(Chalkboard.bottomLeft)}, {nameof(Chalkboard.topRight)} and {nameof(Chalkboard.material)} must all be set.", chalkboard);
+            so.ApplyModifiedProperties();
 
-            chalkboardProxy.ApplyModifiedProperties();
-
-            return chalkboardManager != null;
+            return success;
         }
     }
 }

@@ -15,8 +15,8 @@ namespace JanSharp
         [SerializeField] private Color color = Color.white;
         [SerializeField] private Transform indicator;
         [SerializeField] public bool isSponge;
-        [HideInInspector] public UpdateManager updateManager;
-        [HideInInspector] public ChalkboardManager chalkboardManager;
+        [HideInInspector][SingletonReference] public UpdateManager updateManager;
+        [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
         [HideInInspector] public int chalkId;
         // for UpdateManager
         private int customUpdateInternalIndex;
