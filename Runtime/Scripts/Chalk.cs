@@ -105,12 +105,7 @@ namespace JanSharp
 
         public void CustomUpdate()
         {
-            if (!Physics.Raycast(aimPoint.position, aimPoint.forward, out RaycastHit hit, MaxDistance, layerMask.value) || hit.transform == null)
-            {
-                if (chalkboard != null)
-                    chalkboard.HidePointer();
-            }
-            else
+            if (Physics.Raycast(aimPoint.position, aimPoint.forward, out RaycastHit hit, MaxDistance, layerMask.value) && hit.transform != null)
             {
                 if (chalkboard == null || hit.transform != chalkboard.transform)
                 {
