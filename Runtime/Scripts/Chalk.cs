@@ -17,7 +17,6 @@ namespace JanSharp
         [Min(0f)]
         [SerializeField] public float thickness = 5f;
         [System.NonSerialized] public float radius;
-        [SerializeField] private Transform indicator;
         [FormerlySerializedAs("isSponge")]
         [SerializeField] public bool isEraser;
         [HideInInspector][SingletonReference] public UpdateManager updateManager;
@@ -85,7 +84,8 @@ namespace JanSharp
 
         public override void OnDrop()
         {
-            indicator.gameObject.SetActive(false);
+            if (chalkboard != null)
+                chalkboard.HidePointer();
             updateManager.Deregister(this);
             // because I don't trust VRC
             holding = false;
@@ -106,29 +106,32 @@ namespace JanSharp
         public void CustomUpdate()
         {
             if (!Physics.Raycast(aimPoint.position, aimPoint.forward, out RaycastHit hit, MaxDistance, layerMask.value) || hit.transform == null)
-                indicator.gameObject.SetActive(false);
+            {
+                if (chalkboard != null)
+                    chalkboard.HidePointer();
+            }
             else
             {
                 if (chalkboard == null || hit.transform != chalkboard.transform)
                 {
                     hasPrev = false;
+                    Chalkboard prevBoard = chalkboard;
                     chalkboard = hit.transform.GetComponent<Chalkboard>();
                     if (chalkboard == null)
                     {
-                        indicator.gameObject.SetActive(false);
+                        if (prevBoard != null)
+                            prevBoard.HidePointer();
                         return;
                     }
                 }
-                indicator.gameObject.SetActive(true);
-                indicator.SetPositionAndRotation(hit.point + hit.normal * 0.002f, chalkboard.bottomLeft.rotation);
-                indicator.localScale = chalkboard.indicatorScale * thickness;
-                if (!holding)
-                    return;
                 Vector3 localHitPos = chalkboard.boardParent.InverseTransformPoint(hit.point);
                 Vector3 blPos = chalkboard.bottomLeft.localPosition;
                 Vector3 trPos = chalkboard.topRight.localPosition;
                 int x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * SyncedResolution, FirstValidX, HighestSyncedAxisValue);
                 int y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * SyncedResolution, FirstValidY, HighestSyncedAxisValue);
+                chalkboard.ShowPointer(this, x, y);
+                if (!holding)
+                    return;
                 if (hasPrev)
                 {
                     float time = Time.time;

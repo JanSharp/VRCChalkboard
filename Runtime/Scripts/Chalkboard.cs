@@ -33,7 +33,6 @@ namespace JanSharp
         [HideInInspector] public int boardId;
         [HideInInspector] public Transform boardParent;
         [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
-        [HideInInspector] public Vector3 indicatorScale;
         private int localUsageCount;
         private const int AttemptToTakeOwnershipInterval = 250;
         private ulong[] allActions = new ulong[64];
@@ -133,6 +132,22 @@ namespace JanSharp
             targetRenderer.SetPropertyBlock(mpb);
 
             ClearBlit();
+        }
+
+        public void HidePointer()
+        {
+            mpb.SetInteger("_ShowPointer", 0);
+            targetRenderer.SetPropertyBlock(mpb);
+        }
+
+        public void ShowPointer(Chalk chalk, int x, int y)
+        {
+            mpb.SetInteger("_ShowPointer", 1);
+            Vector4 locationAndRadius = (new Vector2(x, y) + pixelCenterShift) / FloatSyncedResolution;
+            locationAndRadius.z = chalk.radius;
+            mpb.SetVector("_PointerLocationAndRadius", locationAndRadius);
+            mpb.SetColor("_PointerColor", chalk.color);
+            targetRenderer.SetPropertyBlock(mpb);
         }
 
         private void ClearBlit()
