@@ -9,3 +9,4 @@
 - [ ] add docs for filamented dependency
 - [x] fix colors looking off with the custom shader
 - [ ] do something to hide the transition between lines, which is visible because of alpha blender at the connection point
+- [ ] the chalkboard shader does not render transparency in VRChat while it does in Unity
