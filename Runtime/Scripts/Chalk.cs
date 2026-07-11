@@ -25,9 +25,11 @@ namespace JanSharp
         // for UpdateManager
         private int customUpdateInternalIndex;
         private bool holding;
-        private bool hasPrev;
-        private int prevX;
-        private int prevY;
+        private Vector2Int pointer;
+        private const int QueueSize = 4;
+        private Vector2Int[] queue = new Vector2Int[QueueSize];
+        private int queueStartIndex = 0;
+        private int queueCount = 0;
         private float movementStartTime;
         private const float MaxDistance = 12f;
 
@@ -48,6 +50,7 @@ namespace JanSharp
         /// switch to a board with an index of <c>x - 1</c>.</para>
         /// </summary>
         private const int IntSpecialY = 0; // just y
+        private const int IntLineTerminationX = 1; // just x
         private const int FirstValidX = 0;
         private const int FirstValidY = 1;
         private const int SyncedResolution = 1024;
@@ -89,7 +92,7 @@ namespace JanSharp
             updateManager.Deregister(this);
             // because I don't trust VRC
             holding = false;
-            hasPrev = false;
+            FinishDrawingLine(isSending: true);
         }
 
         public override void OnPickupUseDown()
@@ -100,7 +103,89 @@ namespace JanSharp
         public override void OnPickupUseUp()
         {
             holding = false;
-            hasPrev = false;
+            FinishDrawingLine(isSending: true);
+        }
+
+        private void ShowPointer()
+        {
+            chalkboard.ShowPointer(this, pointer.x, pointer.y);
+        }
+
+        private Vector2 GetPoint01(Vector2Int point)
+        {
+            return new Vector2(
+                point.x * chalkboard.xAspectRatio,
+                point.y * chalkboard.yAspectRatio);
+        }
+
+        private float GetRealPixelDistance(Vector2Int a, Vector2Int b)
+        {
+            return Vector2.Distance(GetPoint01(a), GetPoint01(b)) * chalkboard.resolution;
+        }
+
+        private void FinishDrawingLine(bool isSending)
+        {
+            if (queueCount == 0)
+                return;
+            Vector2Int to = queue[queueStartIndex];
+            if (isSending && to != pointer) // When we are receiving, ignore pointer, it is meaningless.
+            {
+                if ((queueCount == 1 || GetRealPixelDistance(to, pointer) > 5f))
+                {
+                    AddPointToSyncedPoints(pointer, hasPrev: true);
+                    RecordPoint(pointer);
+                }
+                to = pointer;
+            }
+            Vector2Int prev = queue[(queueStartIndex + 2) % QueueSize];
+            Vector2Int from = queue[(queueStartIndex + 1) % QueueSize];
+            if (queueCount == 1)
+                lastSyncedChalkboard.DrawPoint(this, to.x, to.y);
+            else if (queueCount == 2)
+                lastSyncedChalkboard.DrawLine(this, from.x, from.y, to.x, to.y);
+            else
+                lastSyncedChalkboard.DrawCurve(this, prev, from, to, to + (to - from));
+            queueCount = 0;
+            if (isSending)
+                AddLineTerminationToSyncedPoints();
+        }
+
+        private bool ShouldRecordPoint()
+        {
+            if (queueCount == 0)
+                return true;
+            float realDistance = GetRealPixelDistance(queue[queueStartIndex], pointer);
+            float time = Time.time;
+            if (realDistance == 0f)
+            {
+                movementStartTime = time;
+                return false;
+            }
+            return time - movementStartTime > 2f
+                || realDistance > 20f;
+        }
+
+        private void RecordPoint(Vector2Int point)
+        {
+            movementStartTime = Time.time;
+            if (queueCount == QueueSize)
+                ArrQueue.DequeueFromBack(ref queue, ref queueStartIndex, ref queueCount);
+            ArrQueue.EnqueueAtFront(ref queue, ref queueStartIndex, ref queueCount, point);
+            if (queueCount == 3) // Draw first line segment
+            {
+                Vector2Int from = queue[(queueStartIndex + 2) % QueueSize];
+                Vector2Int to = queue[(queueStartIndex + 1) % QueueSize];
+                Vector2Int next = queue[queueStartIndex];
+                lastSyncedChalkboard.DrawCurve(this, from + (from - to), from, to, next);
+            }
+            else if (queueCount == 4)
+            {
+                Vector2Int prev = queue[(queueStartIndex + 3) % QueueSize];
+                Vector2Int from = queue[(queueStartIndex + 2) % QueueSize];
+                Vector2Int to = queue[(queueStartIndex + 1) % QueueSize];
+                Vector2Int next = queue[queueStartIndex];
+                lastSyncedChalkboard.DrawCurve(this, prev, from, to, next);
+            }
         }
 
         public void CustomUpdate()
@@ -109,7 +194,7 @@ namespace JanSharp
             {
                 if (chalkboard == null || hit.transform != chalkboard.transform)
                 {
-                    hasPrev = false;
+                    FinishDrawingLine(isSending: true);
                     Chalkboard prevBoard = chalkboard;
                     chalkboard = hit.transform.GetComponent<Chalkboard>();
                     if (chalkboard == null)
@@ -122,45 +207,23 @@ namespace JanSharp
                 Vector3 localHitPos = chalkboard.boardParent.InverseTransformPoint(hit.point);
                 Vector3 blPos = chalkboard.bottomLeft.localPosition;
                 Vector3 trPos = chalkboard.topRight.localPosition;
-                int x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * SyncedResolution, FirstValidX, HighestSyncedAxisValue);
-                int y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * SyncedResolution, FirstValidY, HighestSyncedAxisValue);
-                chalkboard.ShowPointer(this, x, y);
+                pointer.x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * SyncedResolution, FirstValidX, HighestSyncedAxisValue);
+                pointer.y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * SyncedResolution, FirstValidY, HighestSyncedAxisValue);
                 if (!holding)
-                    return;
-                if (hasPrev)
                 {
-                    float time = Time.time;
-                    if (x == prevX && y == prevY)
-                    {
-                        movementStartTime = time;
-                        return;
-                    }
-                    // getting about 20 points per second for drawing text and about 33 for fast strokes with this magic number 1.25f
-                    if ((time - movementStartTime) * (Mathf.Sqrt(Mathf.Pow(x - prevX, 2f) + Mathf.Pow(y - prevY, 2f)) + 20f) < 1.25f)
-                        return;
+                    ShowPointer();
+                    return;
                 }
-                AddPointToSyncedPoints(x, y);
-                DrawFromPrevTo(x, y);
+                if (ShouldRecordPoint())
+                {
+                    AddPointToSyncedPoints(pointer, hasPrev: queueCount != 0);
+                    RecordPoint(pointer);
+                }
+                ShowPointer(); // TODO: show preview instead.
             }
         }
 
-        private void DrawFromPrevTo(int toX, int toY)
-        {
-            if (hasPrev)
-                lastSyncedChalkboard.DrawLine(this, prevX, prevY, toX, toY);
-            else
-                lastSyncedChalkboard.DrawPoint(this, toX, toY);
-            // Since this is the only time hasPrev gets set to true it is impossible to accidentally attempt to draw a line
-            // from 0 0 to the given coordinates, no matter the circumstances (specifically even when a joining player
-            // receives an action with hasPrev: true, it'll just draw a single point the first time.)
-            // This is important because not only would it look bad if that line was drawn, I think it would actually throw an exception.
-            hasPrev = true;
-            prevX = toX;
-            prevY = toY;
-            movementStartTime = Time.time;
-        }
-
-        private void AddPointToSyncedPoints(int x, int y)
+        private void AddPointToSyncedPoints(Vector2Int point, bool hasPrev)
         {
             // if the local player is the only player in the instance then nothing _must_ be synced.
             // late joiner syncing is handled by the boards
@@ -173,34 +236,33 @@ namespace JanSharp
             }
 
             bool changedBoard = chalkboard != lastSyncedChalkboard || (lastTimeAPlayerJoined + LateJoinerSyncDelay) > Time.time;
-            if ((changedBoard ? pointsStageCount + 1 : pointsStageCount) >= pointsStage.Length)
-            {
-                int[] newPointsStage = new int[pointsStageCount * 2];
-                // Can't use CopyTo because the start of the queue/stage is not at the start of the array.
-                for (int i = 0; i < pointsStage.Length; i++)
-                    newPointsStage[i] = pointsStage[(i + pointsStageStartIndex) % pointsStage.Length];
-                pointsStage = newPointsStage;
-                pointsStageStartIndex = 0;
-            }
-
             if (changedBoard)
             {
-                lastSyncedChalkboard = chalkboard;
 #if ChalkboardDebug
                 Debug.Log($"<dlt> adding switch to board id: {chalkboard.boardId}");
 #endif
+                lastSyncedChalkboard = chalkboard;
                 // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
-                pointsStage[(pointsStageStartIndex + (pointsStageCount++)) % pointsStage.Length]
-                    = (chalkboard.boardId + 1) | (IntSpecialY << AxisBitCount);
+                ArrQueue.Enqueue(ref pointsStage, ref pointsStageStartIndex, ref pointsStageCount,
+                    (chalkboard.boardId + 2) | (IntSpecialY << AxisBitCount));
             }
 
 #if ChalkboardDebug
-            Debug.Log($"<dlt> adding point x: {x}, y: {y}, hasPrev: {hasPrev}");
+            Debug.Log($"<dlt> adding point x: {pointer.x}, y: {pointer.y}, hasPrev: {hasPrev}");
 #endif
-            pointsStage[(pointsStageStartIndex + (pointsStageCount++)) % pointsStage.Length]
-                = x | (y << AxisBitCount) | (hasPrev ? IntPointHasPrev : 0);
+            ArrQueue.Enqueue(ref pointsStage, ref pointsStageStartIndex, ref pointsStageCount,
+                pointer.x | (pointer.y << AxisBitCount) | (hasPrev ? IntPointHasPrev : 0));
             Networking.SetOwner(Networking.LocalPlayer, this.gameObject);
             RequestSerialization();
+        }
+
+        private void AddLineTerminationToSyncedPoints()
+        {
+            if (localPlayerIsAlone)
+                return;
+            // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
+            ArrQueue.Enqueue(ref pointsStage, ref pointsStageStartIndex, ref pointsStageCount,
+                IntLineTerminationX | (IntSpecialY << AxisBitCount));
         }
 
         public override void OnPlayerJoined(VRCPlayerApi player)
@@ -280,22 +342,32 @@ namespace JanSharp
                 int y = (point >> AxisBitCount) & IntAxisBits;
                 if (y == IntSpecialY)
                 {
+                    if (x == IntLineTerminationX)
+                    {
 #if ChalkboardDebug
-                    Debug.Log($"<dlt> received switch to board id: {x - 1}");
+                        Debug.Log($"<dlt> received line termination");
 #endif
-                    lastSyncedChalkboard = chalkboardManager.chalkboards[x - 1];
+                        FinishDrawingLine(isSending: false);
+                    }
+                    else
+                    {
+#if ChalkboardDebug
+                        Debug.Log($"<dlt> received switch to board id: {x - 2}");
+#endif
+                        lastSyncedChalkboard = chalkboardManager.chalkboards[x - 2];
+                    }
                 }
                 else
                 {
-                    if ((point & IntPointHasPrev) == 0)
-                        hasPrev = false;
 #if ChalkboardDebug
-                    Debug.Log($"<dlt> received point x: {x}, y: {y} hasPrev: {((point & IntPointHasPrev) != 0)}");
+                    Debug.Log($"<dlt> received point x: {x}, y: {y}, hasPrev: {((point & IntPointHasPrev) != 0)}");
 #endif
+                    if ((point & IntPointHasPrev) == 0)
+                        FinishDrawingLine(isSending: false);
                     if (lastSyncedChalkboard == null)
                         Debug.LogWarning($"<dlt> received point before receiving any switch to a board?!", this);
                     else
-                        DrawFromPrevTo(x, y);
+                        RecordPoint(new Vector2Int(x, y));
                 }
             }
         }

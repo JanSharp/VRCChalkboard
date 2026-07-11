@@ -22,6 +22,7 @@ namespace JanSharp
         private int colorPropId;
         private int radiusPropId;
         private int fromToPropId;
+        private int controlPointsPropId;
         private int fromToArrayPropId;
 
         private Texture blankTexture;
@@ -29,6 +30,9 @@ namespace JanSharp
         private RenderTexture activeTexture;
         private MaterialPropertyBlock mpb;
         private Vector4[] fromToBatch = new Vector4[32];
+        [System.NonSerialized] public float xAspectRatio;
+        [System.NonSerialized] public float yAspectRatio;
+        [System.NonSerialized] public float resolution;
 
         [HideInInspector] public int boardId;
         [HideInInspector] public Transform boardParent;
@@ -106,11 +110,15 @@ namespace JanSharp
             colorPropId = VRCShader.PropertyToID("_Color");
             radiusPropId = VRCShader.PropertyToID("_Radius");
             fromToPropId = VRCShader.PropertyToID("_FromTo");
+            controlPointsPropId = VRCShader.PropertyToID("_ControlPoints");
             fromToArrayPropId = VRCShader.PropertyToID("_FromToArray");
 
             blankTexture = targetRenderer.sharedMaterial.GetTexture(texturePropId);
             int width = blankTexture.width;
             int height = blankTexture.height;
+            xAspectRatio = Mathf.Min(1f, width / (float)height) / FloatSyncedResolution;
+            yAspectRatio = Mathf.Min(1f, height / (float)width) / FloatSyncedResolution;
+            resolution = System.Math.Max(width, height);
             // https://creators.vrchat.com/worlds/udon/vrc-graphics/
             // Meta Quest Exceptions
             // VRCGraphics.Blit will not work on the Quest GPU unless you:
@@ -197,6 +205,22 @@ namespace JanSharp
             SwapRenderTextures();
         }
 
+        private void DrawCurveBlit(Vector2 prev, Vector2 from, Vector2 to, Vector2 next)
+        {
+            blitMaterial.SetVector(fromToPropId, new Vector4(from.x, from.y, to.x, to.y));
+            blitMaterial.SetVector(controlPointsPropId, new Vector4(prev.x, prev.y, next.x, next.y));
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 7);
+            SwapRenderTextures();
+        }
+
+        private void EraseCurveBlit(Vector2 prev, Vector2 from, Vector2 to, Vector2 next)
+        {
+            blitMaterial.SetVector(fromToPropId, new Vector4(from.x, from.y, to.x, to.y));
+            blitMaterial.SetVector(controlPointsPropId, new Vector4(prev.x, prev.y, next.x, next.y));
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 8);
+            SwapRenderTextures();
+        }
+
         private void SwapRenderTextures()
         {
             RenderTexture swap = tempTexture;
@@ -206,11 +230,10 @@ namespace JanSharp
             targetRenderer.SetPropertyBlock(mpb);
         }
 
-        // fast is kept completely separate from slow because when multiple people are drawing
-        // we wouldn't want to inconsistently switch between slow and fast updates
-        // instead it'll just update a bit quicker 4 times per frame while updating 15 times
-        // per frame in general, so a total of ~19 updates. Still irregular but at least
-        // it's updating quickly and the logic is simple
+        private Vector2 GetPointForBlit(Vector2Int point)
+        {
+            return ((Vector2)point + pixelCenterShift) / FloatSyncedResolution;
+        }
 
         public void Clear()
         {
@@ -241,8 +264,6 @@ namespace JanSharp
             catchUpQueueIndex = 0; // reset to stop CatchUpWithQueue if it's running
         }
 
-
-
         public void DrawPoint(Chalk chalk, int x, int y)
         {
             IncrementLocalUse();
@@ -265,6 +286,15 @@ namespace JanSharp
                 DrawLineInternal(chalk, fromX, fromY, toX, toY);
             prevX = toX;
             prevY = toY;
+        }
+
+        public void DrawCurve(Chalk chalk, Vector2Int prev, Vector2Int from, Vector2Int to, Vector2Int next)
+        {
+            IncrementLocalUse();
+            UseChalk(chalk);
+            if (!catchingUp && !catchingUpWithTheQueue)
+                DrawCurveInternal(chalk, prev, from, to, next);
+            // TODO: Save actions.
         }
 
         private void IncrementLocalUse()
@@ -326,9 +356,6 @@ namespace JanSharp
             allActions[allActionsCount++] = actions;
         }
 
-        // TODO: Change the way points are determined to not care about the exact pixel location anymore, but
-        // rather always use the full number range that is available to us as a fractional value form 0 to 1.
-
         private void DrawPointInternal(Chalk chalk, int x, int y)
         {
             blitMaterial.SetColor(colorPropId, chalk.color);
@@ -351,6 +378,16 @@ namespace JanSharp
                 DrawLineBlit(
                     (new Vector2(fromX, fromY) + pixelCenterShift) / FloatSyncedResolution,
                     (new Vector2(toX, toY) + pixelCenterShift) / FloatSyncedResolution);
+        }
+
+        private void DrawCurveInternal(Chalk chalk, Vector2Int prev, Vector2Int from, Vector2Int to, Vector2Int next)
+        {
+            blitMaterial.SetColor(colorPropId, chalk.color);
+            blitMaterial.SetFloat(radiusPropId, chalk.radius);
+            if (chalk.isEraser)
+                EraseCurveBlit(GetPointForBlit(prev), GetPointForBlit(from), GetPointForBlit(to), GetPointForBlit(next));
+            else
+                DrawCurveBlit(GetPointForBlit(prev), GetPointForBlit(from), GetPointForBlit(to), GetPointForBlit(next));
         }
 
         public override void OnPlayerJoined(VRCPlayerApi player)

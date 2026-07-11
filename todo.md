@@ -1,7 +1,11 @@
 
 - [ ] input smoothing
 - [ ] curves
+  - [ ] preview
+  - [x] chalk syncing
+  - [ ] chalkboard syncing
 - [ ] auto populate blit material reference on build if it is not set
 - [ ] auto generate a dummy renderer with editor scripting
 - [ ] add docs for filamented dependency
 - [x] fix colors looking off with the custom shader
+- [ ] do something to hide the transition between lines, which is visible because of alpha blender at the connection point
