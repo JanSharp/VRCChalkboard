@@ -138,9 +138,9 @@ namespace JanSharp
             Vector2Int prev = queue[(queueStartIndex + 2) % QueueSize];
             Vector2Int from = queue[(queueStartIndex + 1) % QueueSize];
             if (queueCount == 1)
-                lastSyncedChalkboard.DrawPoint(this, to.x, to.y);
+                lastSyncedChalkboard.DrawPoint(this, to);
             else if (queueCount == 2)
-                lastSyncedChalkboard.DrawLine(this, from.x, from.y, to.x, to.y);
+                lastSyncedChalkboard.DrawLine(this, from, to);
             else
                 lastSyncedChalkboard.DrawCurve(this, prev, from, to, to + (to - from));
             queueCount = 0;

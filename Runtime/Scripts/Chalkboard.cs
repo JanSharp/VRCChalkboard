@@ -68,8 +68,7 @@ namespace JanSharp
         private const float FloatSyncedResolution = 1024f;
         private Vector2 pixelCenterShift = new Vector2(0.5f, 0.5f);
         private Chalk prevChalk;
-        private int prevX;
-        private int prevY;
+        private Vector2Int prevPoint;
         private bool waitingToStartSending;
         private bool firstSend;
         private bool sending;
@@ -84,8 +83,7 @@ namespace JanSharp
         private bool catchingUp;
         private bool catchingUpWithTheQueue;
         private Chalk receivedChalk;
-        private int receivedPrevX;
-        private int receivedPrevY;
+        private Vector2Int receivedPrevPoint;
         private const float SyncFrequency = 0.3f;
         private const float LateJoinerSyncDelay = 15f;
         private int requestSerializationDelayedCount;
@@ -248,8 +246,7 @@ namespace JanSharp
             currentActions = 0;
             currentActionsIndex = 0;
             prevChalk = null;
-            prevX = 0;
-            prevY = 0;
+            prevPoint = Vector2Int.zero;
             waitingToStartSending = false;
             sending = false;
             firstSend = false;
@@ -264,28 +261,26 @@ namespace JanSharp
             catchUpQueueIndex = 0; // reset to stop CatchUpWithQueue if it's running
         }
 
-        public void DrawPoint(Chalk chalk, int x, int y)
+        public void DrawPoint(Chalk chalk, Vector2Int point)
         {
             IncrementLocalUse();
             UseChalk(chalk);
-            AddAction(x | (y << AxisBitCount));
+            AddAction(point.x | (point.y << AxisBitCount));
             if (!catchingUp && !catchingUpWithTheQueue)
-                DrawPointInternal(chalk, x, y);
-            prevX = x;
-            prevY = y;
+                DrawPointInternal(chalk, point);
+            prevPoint = point;
         }
 
-        public void DrawLine(Chalk chalk, int fromX, int fromY, int toX, int toY)
+        public void DrawLine(Chalk chalk, Vector2Int from, Vector2Int to)
         {
             IncrementLocalUse();
             UseChalk(chalk);
-            if (fromX != prevX || fromY != prevY)
-                AddAction(fromX | (fromY << AxisBitCount));
-            AddAction(toX | (toY << AxisBitCount) | IntPointHasPrev);
+            if (from != prevPoint)
+                AddAction(from.x | (from.y << AxisBitCount));
+            AddAction(to.x | (to.y << AxisBitCount) | IntPointHasPrev);
             if (!catchingUp && !catchingUpWithTheQueue)
-                DrawLineInternal(chalk, fromX, fromY, toX, toY);
-            prevX = toX;
-            prevY = toY;
+                DrawLineInternal(chalk, from, to);
+            prevPoint = to;
         }
 
         public void DrawCurve(Chalk chalk, Vector2Int prev, Vector2Int from, Vector2Int to, Vector2Int next)
@@ -312,8 +307,7 @@ namespace JanSharp
             prevChalk = chalk;
             // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
             AddAction((chalk.chalkId + 1) | (IntSpecialY << AxisBitCount));
-            prevX = 0;
-            prevY = 0;
+            prevPoint = Vector2Int.zero;
         }
 
         private void AddAction(int action)
@@ -356,28 +350,24 @@ namespace JanSharp
             allActions[allActionsCount++] = actions;
         }
 
-        private void DrawPointInternal(Chalk chalk, int x, int y)
+        private void DrawPointInternal(Chalk chalk, Vector2Int point)
         {
             blitMaterial.SetColor(colorPropId, chalk.color);
             blitMaterial.SetFloat(radiusPropId, chalk.radius);
             if (chalk.isEraser)
-                ErasePointBlit((new Vector2(x, y) + pixelCenterShift) / FloatSyncedResolution);
+                ErasePointBlit(GetPointForBlit(point));
             else
-                DrawPointBlit((new Vector2(x, y) + pixelCenterShift) / FloatSyncedResolution);
+                DrawPointBlit(GetPointForBlit(point));
         }
 
-        private void DrawLineInternal(Chalk chalk, int fromX, int fromY, int toX, int toY)
+        private void DrawLineInternal(Chalk chalk, Vector2Int from, Vector2Int to)
         {
             blitMaterial.SetColor(colorPropId, chalk.color);
             blitMaterial.SetFloat(radiusPropId, chalk.radius);
             if (chalk.isEraser)
-                EraseLineBlit(
-                    (new Vector2(fromX, fromY) + pixelCenterShift) / FloatSyncedResolution,
-                    (new Vector2(toX, toY) + pixelCenterShift) / FloatSyncedResolution);
+                EraseLineBlit(GetPointForBlit(from), GetPointForBlit(to));
             else
-                DrawLineBlit(
-                    (new Vector2(fromX, fromY) + pixelCenterShift) / FloatSyncedResolution,
-                    (new Vector2(toX, toY) + pixelCenterShift) / FloatSyncedResolution);
+                DrawLineBlit(GetPointForBlit(from), GetPointForBlit(to));
         }
 
         private void DrawCurveInternal(Chalk chalk, Vector2Int prev, Vector2Int from, Vector2Int to, Vector2Int next)
@@ -613,11 +603,11 @@ namespace JanSharp
         {
             for (int i = 0; i < 3; i++)
             {
-                int point = (int)((actions >> (i * ActionBitCount)) & ActionBits);
-                if (point == IntUnusedAction)
+                int pointBits = (int)((actions >> (i * ActionBitCount)) & ActionBits);
+                if (pointBits == IntUnusedAction)
                     break;
-                int x = point & IntAxisBits;
-                int y = (point >> AxisBitCount) & IntAxisBits;
+                int x = pointBits & IntAxisBits;
+                int y = (pointBits >> AxisBitCount) & IntAxisBits;
                 if (y == IntSpecialY)
                 {
 #if ChalkboardDebug
@@ -628,16 +618,16 @@ namespace JanSharp
                 else
                 {
 #if ChalkboardDebug
-                    Debug.Log($"<dlt> processing point x: {x}, y: {y} hasPrev: {((point & IntPointHasPrev) != 0)}");
+                    Debug.Log($"<dlt> processing point x: {x}, y: {y} hasPrev: {((pointBits & IntPointHasPrev) != 0)}");
 #endif
+                    Vector2Int point = new Vector2Int(x, y);
                     if (receivedChalk == null)
                         Debug.LogWarning($"<dlt> processing point before receiving any switch to a chalk?!", this);
-                    else if ((point & IntPointHasPrev) != 0)
-                        DrawLineInternal(receivedChalk, receivedPrevX, receivedPrevY, x, y);
+                    else if ((pointBits & IntPointHasPrev) != 0)
+                        DrawLineInternal(receivedChalk, receivedPrevPoint, point);
                     else
-                        DrawPointInternal(receivedChalk, x, y);
-                    receivedPrevX = x;
-                    receivedPrevY = y;
+                        DrawPointInternal(receivedChalk, point);
+                    receivedPrevPoint = point;
                 }
             }
             AddToAllActionsInternal(actions);
