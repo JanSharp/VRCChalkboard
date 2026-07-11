@@ -2,6 +2,8 @@
     "name": "JanSharp.Chalkboard",
     "references": [
         "JanSharp.Common",
+        "JanSharp.Lockstep",
+        "JanSharp.GenericValueEditor",
         "UdonSharp.Runtime",
         "VRC.Udon",
         "VRC.SDKBase"

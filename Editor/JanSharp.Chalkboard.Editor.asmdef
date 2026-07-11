@@ -4,6 +4,10 @@
         "JanSharp.Chalkboard",
         "JanSharp.Common.Editor",
         "JanSharp.Common",
+        "JanSharp.Lockstep.Editor",
+        "JanSharp.Lockstep",
+        "JanSharp.GenericValueEditor.Editor",
+        "JanSharp.GenericValueEditor",
         "UdonSharp.Runtime",
         "UdonSharp.Editor"
     ],
