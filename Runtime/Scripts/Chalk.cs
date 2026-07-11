@@ -281,9 +281,9 @@ namespace JanSharp
                 if (y == IntSpecialY)
                 {
 #if ChalkboardDebug
-                    Debug.Log($"<dlt> received switch to board id: {x}");
+                    Debug.Log($"<dlt> received switch to board id: {x - 1}");
 #endif
-                    lastSyncedChalkboard = chalkboardManager.chalkboards[x];
+                    lastSyncedChalkboard = chalkboardManager.chalkboards[x - 1];
                 }
                 else
                 {
