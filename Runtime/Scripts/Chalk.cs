@@ -33,17 +33,15 @@ namespace JanSharp
         private float movementStartTime;
         private const float MaxDistance = 12f;
 
-        private const int ActionBitCount = 21;
+        private const int ActionBitCount = 20;
         private const int AxisBitCount = 10;
-        private const ulong PointHasPrev = 0x100000UL;
-        private const ulong ActionBits = 0x1fffffUL;
+        private const ulong ActionBits = 0xfffffUL;
         [UdonSynced]
         private ulong syncedActions;
         private int[] pointsStage = new int[4];
         private int pointsStageCount;
         private int pointsStageStartIndex;
-        private const int IntPointHasPrev = 0x100000;
-        private const int IntActionBits = 0x1fffff;
+        private const int IntActionBits = 0xfffff;
         private const int IntUnusedAction = 0; // x + y
         /// <summary>
         /// <para>With y 0 it is a special action. x also being 0 means it is unused. Non zero x means it is a
@@ -132,7 +130,7 @@ namespace JanSharp
             {
                 if ((queueCount == 1 || GetRealPixelDistance(to, pointer) > 5f))
                 {
-                    AddPointToSyncedPoints(pointer, hasPrev: true);
+                    AddPointToSyncedPoints(pointer);
                     RecordPoint(pointer);
                 }
                 to = pointer;
@@ -216,14 +214,14 @@ namespace JanSharp
                 }
                 if (ShouldRecordPoint())
                 {
-                    AddPointToSyncedPoints(pointer, hasPrev: queueCount != 0);
+                    AddPointToSyncedPoints(pointer);
                     RecordPoint(pointer);
                 }
                 ShowPointer(); // TODO: show preview instead.
             }
         }
 
-        private void AddPointToSyncedPoints(Vector2Int point, bool hasPrev)
+        private void AddPointToSyncedPoints(Vector2Int point)
         {
             // if the local player is the only player in the instance then nothing _must_ be synced.
             // late joiner syncing is handled by the boards
@@ -248,10 +246,10 @@ namespace JanSharp
             }
 
 #if ChalkboardDebug
-            Debug.Log($"<dlt> adding point x: {pointer.x}, y: {pointer.y}, hasPrev: {hasPrev}");
+            Debug.Log($"<dlt> adding point x: {pointer.x}, y: {pointer.y}");
 #endif
             ArrQueue.Enqueue(ref pointsStage, ref pointsStageStartIndex, ref pointsStageCount,
-                pointer.x | (pointer.y << AxisBitCount) | (hasPrev ? IntPointHasPrev : 0));
+                pointer.x | (pointer.y << AxisBitCount));
             Networking.SetOwner(Networking.LocalPlayer, this.gameObject);
             RequestSerialization();
         }
@@ -360,10 +358,8 @@ namespace JanSharp
                 else
                 {
 #if ChalkboardDebug
-                    Debug.Log($"<dlt> received point x: {x}, y: {y}, hasPrev: {((point & IntPointHasPrev) != 0)}");
+                    Debug.Log($"<dlt> received point x: {x}, y: {y}");
 #endif
-                    if ((point & IntPointHasPrev) == 0)
-                        FinishDrawingLine(isSending: false);
                     if (lastSyncedChalkboard == null)
                         Debug.LogWarning($"<dlt> received point before receiving any switch to a board?!", this);
                     else
