@@ -41,7 +41,6 @@ namespace JanSharp
         private int[] pointsStage = new int[4];
         private int pointsStageCount;
         private int pointsStageStartIndex;
-        private const int IntActionBits = 0xfffff;
         private const int IntUnusedAction = 0; // x + y
         /// <summary>
         /// <para>With y 0 it is a special action. x also being 0 means it is unused. Non zero x means it is a
