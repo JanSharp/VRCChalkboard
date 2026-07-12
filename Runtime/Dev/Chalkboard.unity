@@ -461,6 +461,7 @@ MonoBehaviour:
   boardId: 0
   boardParent: {fileID: 374898081}
   chalkboardManager: {fileID: 528542204}
+  clearBoardIAId: 0
 --- !u!1 &28010178
 GameObject:
   m_ObjectHideFlags: 0
@@ -788,9 +789,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 0
-  changeBoardIAId: 0
-  pointIAId: 1
-  lineTerminationIAId: 2
+  changeBoardIAId: 1
+  pointIAId: 2
+  lineTerminationIAId: 3
 --- !u!1 &140451696
 GameObject:
   m_ObjectHideFlags: 0
@@ -1753,9 +1754,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 1
-  changeBoardIAId: 3
-  pointIAId: 4
-  lineTerminationIAId: 5
+  changeBoardIAId: 4
+  pointIAId: 5
+  lineTerminationIAId: 6
 --- !u!1 &259750883
 GameObject:
   m_ObjectHideFlags: 0
@@ -2452,47 +2453,47 @@ PrefabInstance:
         type: 3}
       propertyPath: DynamicMaterials.Array.data[1]
       value: 
-      objectReference: {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+      objectReference: {fileID: 2100000, guid: 29dd0dc2aa3e1f700b76bc7f9c7c1f44, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[2]
       value: 
-      objectReference: {fileID: 2100000, guid: 75eda7dd07968ac5ba23ad73cac9d3a0, type: 2}
+      objectReference: {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[3]
       value: 
-      objectReference: {fileID: 2100000, guid: 29dd0dc2aa3e1f700b76bc7f9c7c1f44, type: 2}
+      objectReference: {fileID: 2100000, guid: 210e6bd36aefe428c8a766ae4313e97e, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[4]
       value: 
-      objectReference: {fileID: 2100000, guid: 210e6bd36aefe428c8a766ae4313e97e, type: 2}
+      objectReference: {fileID: 2100000, guid: 8866d13ef478fb31baa728c153f8f065, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[5]
       value: 
-      objectReference: {fileID: 2100000, guid: 40b981112841402cca17c4237cb72e52, type: 2}
+      objectReference: {fileID: 2100000, guid: 7483914b78e728ae9bc91e31c9879e2d, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[6]
       value: 
-      objectReference: {fileID: 2100000, guid: 7483914b78e728ae9bc91e31c9879e2d, type: 2}
+      objectReference: {fileID: 2100000, guid: c7db2a9148898b5eabd919f6aa84cbc8, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[7]
       value: 
-      objectReference: {fileID: 2100000, guid: 8866d13ef478fb31baa728c153f8f065, type: 2}
+      objectReference: {fileID: 2100000, guid: 40b981112841402cca17c4237cb72e52, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[8]
       value: 
-      objectReference: {fileID: 2100000, guid: dded720f2e681fc699416d4d3862ffb6, type: 2}
+      objectReference: {fileID: 2100000, guid: 75eda7dd07968ac5ba23ad73cac9d3a0, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[9]
       value: 
-      objectReference: {fileID: 2100000, guid: c7db2a9148898b5eabd919f6aa84cbc8, type: 2}
+      objectReference: {fileID: 2100000, guid: dded720f2e681fc699416d4d3862ffb6, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: PlayerPersistence.Array.data[0]
@@ -4311,9 +4312,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 2
-  changeBoardIAId: 6
-  pointIAId: 7
-  lineTerminationIAId: 8
+  changeBoardIAId: 7
+  pointIAId: 8
+  lineTerminationIAId: 9
 --- !u!114 &268739762
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -5234,6 +5235,7 @@ MonoBehaviour:
   boardId: 1
   boardParent: {fileID: 332702664}
   chalkboardManager: {fileID: 528542204}
+  clearBoardIAId: 10
 --- !u!1 &344694456
 GameObject:
   m_ObjectHideFlags: 0
@@ -5772,9 +5774,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 3
-  changeBoardIAId: 9
-  pointIAId: 10
-  lineTerminationIAId: 11
+  changeBoardIAId: 11
+  pointIAId: 12
+  lineTerminationIAId: 13
 --- !u!1 &380982546
 GameObject:
   m_ObjectHideFlags: 0
@@ -5843,9 +5845,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 4
-  changeBoardIAId: 12
-  pointIAId: 13
-  lineTerminationIAId: 14
+  changeBoardIAId: 14
+  pointIAId: 15
+  lineTerminationIAId: 16
 --- !u!114 &380982549
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -6949,9 +6951,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 5
-  changeBoardIAId: 15
-  pointIAId: 16
-  lineTerminationIAId: 17
+  changeBoardIAId: 17
+  pointIAId: 18
+  lineTerminationIAId: 19
 --- !u!114 &483764538
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -7942,9 +7944,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 6
-  changeBoardIAId: 18
-  pointIAId: 19
-  lineTerminationIAId: 20
+  changeBoardIAId: 20
+  pointIAId: 21
+  lineTerminationIAId: 22
 --- !u!114 &600428030
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -9735,6 +9737,7 @@ MonoBehaviour:
   boardId: 2
   boardParent: {fileID: 1556586902}
   chalkboardManager: {fileID: 528542204}
+  clearBoardIAId: 23
 --- !u!1 &817767849
 GameObject:
   m_ObjectHideFlags: 0
@@ -11058,9 +11061,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 7
-  changeBoardIAId: 21
-  pointIAId: 22
-  lineTerminationIAId: 23
+  changeBoardIAId: 24
+  pointIAId: 25
+  lineTerminationIAId: 26
 --- !u!114 &988054687
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -12142,9 +12145,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 8
-  changeBoardIAId: 24
-  pointIAId: 25
-  lineTerminationIAId: 26
+  changeBoardIAId: 27
+  pointIAId: 28
+  lineTerminationIAId: 29
 --- !u!114 &1125872057
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -14310,9 +14313,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 9
-  changeBoardIAId: 27
-  pointIAId: 28
-  lineTerminationIAId: 29
+  changeBoardIAId: 30
+  pointIAId: 31
+  lineTerminationIAId: 32
 --- !u!1 &1430891835
 GameObject:
   m_ObjectHideFlags: 0
@@ -14406,9 +14409,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 10
-  changeBoardIAId: 30
-  pointIAId: 31
-  lineTerminationIAId: 32
+  changeBoardIAId: 33
+  pointIAId: 34
+  lineTerminationIAId: 35
 --- !u!1 &1441026723
 GameObject:
   m_ObjectHideFlags: 0
@@ -15109,22 +15112,22 @@ PrefabInstance:
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: clientLeftIAId
-      value: 46
+      value: 49
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: importStartIAId
-      value: 48
+      value: 51
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: clientJoinedIAId
-      value: 44
+      value: 47
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: masterChangedIAId
-      value: 43
+      value: 46
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
@@ -15134,12 +15137,12 @@ PrefabInstance:
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: clientCaughtUpIAId
-      value: 47
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: importGameStatesIAId
-      value: 49
+      value: 52
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
@@ -15149,7 +15152,7 @@ PrefabInstance:
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: masterChangeRequestIAId
-      value: 35
+      value: 38
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
@@ -15165,22 +15168,22 @@ PrefabInstance:
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: singletonInputActionIAId
-      value: 33
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: cancelledMasterChangeIAId
-      value: 37
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: confirmedMasterChangeIAId
       value: 36
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
+      propertyPath: cancelledMasterChangeIAId
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: confirmedMasterChangeIAId
+      value: 39
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
       propertyPath: acceptedMasterCandidateIAId
-      value: 41
+      value: 44
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
@@ -15215,43 +15218,43 @@ PrefabInstance:
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: clientGotLateJoinerDataIAId
-      value: 45
+      value: 48
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: timedSingletonInputActionIAId
-      value: 34
+      value: 37
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: askForBetterMasterCandidateIAId
-      value: 38
+      value: 41
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: responseForBetterMasterCandidateIAId
-      value: 39
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerInstances.Array.size
-      value: 53
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: refusedMasterCandidateConfirmationIAId
       value: 42
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
+      propertyPath: inputActionHandlerInstances.Array.size
+      value: 58
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: refusedMasterCandidateConfirmationIAId
+      value: 45
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
       propertyPath: inputActionHandlerEventNames.Array.size
-      value: 53
+      value: 58
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[0]
       value: 
-      objectReference: {fileID: 129259089}
+      objectReference: {fileID: 27037011}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[1]
@@ -15266,7 +15269,7 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[3]
       value: 
-      objectReference: {fileID: 257285523}
+      objectReference: {fileID: 129259089}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[4]
@@ -15281,7 +15284,7 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[6]
       value: 
-      objectReference: {fileID: 268739761}
+      objectReference: {fileID: 257285523}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[7]
@@ -15296,62 +15299,62 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[9]
       value: 
-      objectReference: {fileID: 377307216}
+      objectReference: {fileID: 268739761}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[0]
-      value: OnChangeBoardIA
+      value: OnClearBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[1]
-      value: OnPointIA
+      value: OnChangeBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[2]
-      value: OnLineTerminationIA
+      value: OnPointIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[3]
-      value: OnChangeBoardIA
+      value: OnLineTerminationIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[4]
-      value: OnPointIA
+      value: OnChangeBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[5]
-      value: OnLineTerminationIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[6]
-      value: OnChangeBoardIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[7]
       value: OnPointIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[8]
+      propertyPath: inputActionHandlerEventNames.Array.data[6]
       value: OnLineTerminationIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[9]
+      propertyPath: inputActionHandlerEventNames.Array.data[7]
       value: OnChangeBoardIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[8]
+      value: OnPointIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[9]
+      value: OnLineTerminationIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[10]
       value: 
-      objectReference: {fileID: 377307216}
+      objectReference: {fileID: 332839866}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[11]
@@ -15361,12 +15364,12 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[12]
       value: 
-      objectReference: {fileID: 380982548}
+      objectReference: {fileID: 377307216}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[13]
       value: 
-      objectReference: {fileID: 380982548}
+      objectReference: {fileID: 377307216}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[14]
@@ -15376,12 +15379,12 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[15]
       value: 
-      objectReference: {fileID: 483764537}
+      objectReference: {fileID: 380982548}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[16]
       value: 
-      objectReference: {fileID: 483764537}
+      objectReference: {fileID: 380982548}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[17]
@@ -15391,12 +15394,12 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[18]
       value: 
-      objectReference: {fileID: 600428029}
+      objectReference: {fileID: 483764537}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[19]
       value: 
-      objectReference: {fileID: 600428029}
+      objectReference: {fileID: 483764537}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[20]
@@ -15406,77 +15409,77 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[21]
       value: 
-      objectReference: {fileID: 988054686}
+      objectReference: {fileID: 600428029}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[22]
       value: 
-      objectReference: {fileID: 988054686}
+      objectReference: {fileID: 600428029}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[23]
       value: 
-      objectReference: {fileID: 988054686}
+      objectReference: {fileID: 812413825}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[24]
       value: 
-      objectReference: {fileID: 1125872056}
+      objectReference: {fileID: 988054686}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[25]
       value: 
-      objectReference: {fileID: 1125872056}
+      objectReference: {fileID: 988054686}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[26]
       value: 
-      objectReference: {fileID: 1125872056}
+      objectReference: {fileID: 988054686}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[27]
       value: 
-      objectReference: {fileID: 1426302569}
+      objectReference: {fileID: 1125872056}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[28]
       value: 
-      objectReference: {fileID: 1426302569}
+      objectReference: {fileID: 1125872056}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[29]
       value: 
-      objectReference: {fileID: 1426302569}
+      objectReference: {fileID: 1125872056}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[30]
       value: 
-      objectReference: {fileID: 1430891838}
+      objectReference: {fileID: 1426302569}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[31]
       value: 
-      objectReference: {fileID: 1430891838}
+      objectReference: {fileID: 1426302569}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[32]
       value: 
-      objectReference: {fileID: 1430891838}
+      objectReference: {fileID: 1426302569}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[33]
       value: 
-      objectReference: {fileID: 1531604250}
+      objectReference: {fileID: 1430891838}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[34]
       value: 
-      objectReference: {fileID: 1531604250}
+      objectReference: {fileID: 1430891838}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[35]
       value: 
-      objectReference: {fileID: 1531604250}
+      objectReference: {fileID: 1430891838}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[36]
@@ -15551,86 +15554,111 @@ PrefabInstance:
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[50]
       value: 
-      objectReference: {fileID: 2185842442734964226}
+      objectReference: {fileID: 1531604250}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[51]
       value: 
-      objectReference: {fileID: 2185842442734964226}
+      objectReference: {fileID: 1531604250}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerInstances.Array.data[52]
+      value: 
+      objectReference: {fileID: 1531604250}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerInstances.Array.data[53]
+      value: 
+      objectReference: {fileID: 2019590819}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerInstances.Array.data[54]
+      value: 
+      objectReference: {fileID: 2100639468}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerInstances.Array.data[55]
+      value: 
+      objectReference: {fileID: 2185842442734964226}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerInstances.Array.data[56]
+      value: 
+      objectReference: {fileID: 2185842442734964226}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerInstances.Array.data[57]
       value: 
       objectReference: {fileID: 2185842442734964226}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[10]
-      value: OnPointIA
+      value: OnClearBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[11]
-      value: OnLineTerminationIA
+      value: OnChangeBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[12]
-      value: OnChangeBoardIA
+      value: OnPointIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[13]
-      value: OnPointIA
+      value: OnLineTerminationIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[14]
-      value: OnLineTerminationIA
+      value: OnChangeBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[15]
-      value: OnChangeBoardIA
+      value: OnPointIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[16]
-      value: OnPointIA
+      value: OnLineTerminationIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[17]
-      value: OnLineTerminationIA
+      value: OnChangeBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[18]
-      value: OnChangeBoardIA
+      value: OnPointIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[19]
-      value: OnPointIA
+      value: OnLineTerminationIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[20]
-      value: OnLineTerminationIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[21]
       value: OnChangeBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[22]
+      propertyPath: inputActionHandlerEventNames.Array.data[21]
       value: OnPointIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[23]
+      propertyPath: inputActionHandlerEventNames.Array.data[22]
       value: OnLineTerminationIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[23]
+      value: OnClearBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
@@ -15680,107 +15708,132 @@ PrefabInstance:
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[33]
-      value: OnSingletonInputActionIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[34]
-      value: OnTimedSingletonInputActionIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[35]
-      value: OnMasterChangeRequestIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[36]
-      value: OnConfirmedMasterChangeIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[37]
-      value: OnCancelledMasterChangeIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[38]
-      value: OnAskForBetterMasterCandidateIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[39]
-      value: OnResponseForBetterMasterCandidateIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[40]
-      value: OnStoppedAskingForCandidatesThanksToExistingMasterIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[41]
-      value: OnAcceptedMasterCandidateIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[42]
-      value: OnRefusedMasterCandidateConfirmationIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[43]
-      value: OnMasterClientChangedIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[44]
-      value: OnClientJoinedIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[45]
-      value: OnClientGotLateJoinerDataIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[46]
-      value: OnClientLeftIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[47]
-      value: OnClientCaughtUpIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[48]
-      value: OnImportStartIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[49]
-      value: OnImportGameStatesIA
-      objectReference: {fileID: 0}
-    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
-        type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[50]
       value: OnChangeBoardIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
-      propertyPath: inputActionHandlerEventNames.Array.data[51]
+      propertyPath: inputActionHandlerEventNames.Array.data[34]
       value: OnPointIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[35]
+      value: OnLineTerminationIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[36]
+      value: OnSingletonInputActionIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[37]
+      value: OnTimedSingletonInputActionIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[38]
+      value: OnMasterChangeRequestIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[39]
+      value: OnConfirmedMasterChangeIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[40]
+      value: OnCancelledMasterChangeIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[41]
+      value: OnAskForBetterMasterCandidateIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[42]
+      value: OnResponseForBetterMasterCandidateIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[43]
+      value: OnStoppedAskingForCandidatesThanksToExistingMasterIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[44]
+      value: OnAcceptedMasterCandidateIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[45]
+      value: OnRefusedMasterCandidateConfirmationIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[46]
+      value: OnMasterClientChangedIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[47]
+      value: OnClientJoinedIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[48]
+      value: OnClientGotLateJoinerDataIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[49]
+      value: OnClientLeftIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[50]
+      value: OnClientCaughtUpIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[51]
+      value: OnImportStartIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
       propertyPath: inputActionHandlerEventNames.Array.data[52]
+      value: OnImportGameStatesIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[53]
+      value: OnClearBoardIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[54]
+      value: OnClearBoardIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[55]
+      value: OnChangeBoardIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[56]
+      value: OnPointIA
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlerEventNames.Array.data[57]
       value: OnLineTerminationIA
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlersRequireTimeTracking.Array.size
-      value: 53
+      value: 58
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
@@ -15790,12 +15843,17 @@ PrefabInstance:
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: inputActionHandlersRequireTimeTracking.Array.data[34]
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
+        type: 3}
+      propertyPath: inputActionHandlersRequireTimeTracking.Array.data[37]
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4728509102619734785, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
       propertyPath: sendStoppedAskingForCandidatesThanksToExistingMasterIAId
-      value: 40
+      value: 43
       objectReference: {fileID: 0}
     - target: {fileID: 4878089997896310911, guid: 4f5050760fb932762b18e249c98c7afd,
         type: 3}
@@ -18949,6 +19007,7 @@ MonoBehaviour:
   boardId: 3
   boardParent: {fileID: 176629449}
   chalkboardManager: {fileID: 528542204}
+  clearBoardIAId: 53
 --- !u!1 &2020048599
 GameObject:
   m_ObjectHideFlags: 0
@@ -19501,6 +19560,7 @@ MonoBehaviour:
   boardId: 4
   boardParent: {fileID: 2131523682}
   chalkboardManager: {fileID: 528542204}
+  clearBoardIAId: 54
 --- !u!65 &2100639469
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -21168,9 +21228,9 @@ MonoBehaviour:
   updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 11
-  changeBoardIAId: 50
-  pointIAId: 51
-  lineTerminationIAId: 52
+  changeBoardIAId: 55
+  pointIAId: 56
+  lineTerminationIAId: 57
 --- !u!4 &2185842442734964238
 Transform:
   m_ObjectHideFlags: 0

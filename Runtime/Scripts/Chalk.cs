@@ -24,26 +24,30 @@ namespace JanSharp
         [HideInInspector] public uint chalkId;
         // for UpdateManager
         private int customUpdateInternalIndex;
+
         private bool holding;
+        private Chalkboard chalkboardPointedAt = null;
         private Vector2Int pointer;
+        private float movementStartTime;
+        private const float MaxDistance = 12f;
+
         #region GameState
         private const int QueueSize = 4;
         private Vector2Int[] queue = new Vector2Int[QueueSize];
         private int queueStartIndex = 0;
         private int queueCount = 0;
-        #endregion
-        private float movementStartTime;
-        private const float MaxDistance = 12f;
-
-        private Vector2Int prevSentPoint;
-        private int sentLinePointCount = 0;
-
-        private Chalkboard chalkboardPointedAt = null;
-
-        private Chalkboard chalkboardInLS = null;
-        #region GameState
         private Chalkboard chalkboardInGS = null;
         #endregion
+
+        private bool isDeserializingForBoard = false;
+        private Vector2Int[] stashedQueue;
+        private int stashedQueueStartIndex;
+        private int stashedQueueCount;
+        private Chalkboard stashedChalkboard;
+
+        private Chalkboard chalkboardInLS = null;
+        private Vector2Int prevSentPoint;
+        private int sentLinePointCount = 0;
 
         private uint localPlayerId;
 
@@ -66,7 +70,7 @@ namespace JanSharp
             updateManager.Deregister(this);
             // because I don't trust VRC
             holding = false;
-            FinishDrawingLineOnSender();
+            TerminateLineOnSender();
         }
 
         public override void OnPickupUseDown()
@@ -77,7 +81,7 @@ namespace JanSharp
         public override void OnPickupUseUp()
         {
             holding = false;
-            FinishDrawingLineOnSender();
+            TerminateLineOnSender();
         }
 
         private void ShowPointer()
@@ -112,7 +116,7 @@ namespace JanSharp
                 || realDistance > 20f;
         }
 
-        private void FinishDrawingLineOnSender()
+        private void TerminateLineOnSender()
         {
             if (sentLinePointCount == 0)
                 return;
@@ -124,7 +128,7 @@ namespace JanSharp
             SendLineTerminationIA();
         }
 
-        private void DrawToPoint(Vector2Int point)
+        public void DrawToPointInGS(Vector2Int point)
         {
             movementStartTime = Time.time;
             if (queueCount == QueueSize)
@@ -135,7 +139,7 @@ namespace JanSharp
                 Vector2Int from = queue[(queueStartIndex + 2) % QueueSize];
                 Vector2Int to = queue[(queueStartIndex + 1) % QueueSize];
                 Vector2Int next = queue[queueStartIndex];
-                chalkboardInGS.DrawCurve(this, from + (from - to), from, to, next);
+                chalkboardInGS.DrawCatmullRomCurve(this, from + (from - to), from, to, next);
             }
             else if (queueCount == 4)
             {
@@ -143,11 +147,11 @@ namespace JanSharp
                 Vector2Int from = queue[(queueStartIndex + 2) % QueueSize];
                 Vector2Int to = queue[(queueStartIndex + 1) % QueueSize];
                 Vector2Int next = queue[queueStartIndex];
-                chalkboardInGS.DrawCurve(this, prev, from, to, next);
+                chalkboardInGS.DrawCatmullRomCurve(this, prev, from, to, next);
             }
         }
 
-        private void FinishDrawingLine()
+        public void TerminateLineInGS()
         {
             if (queueCount == 0)
                 return;
@@ -159,7 +163,7 @@ namespace JanSharp
             else if (queueCount == 2)
                 chalkboardInGS.DrawLine(this, from, to);
             else
-                chalkboardInGS.DrawCurve(this, prev, from, to, to + (to - from));
+                chalkboardInGS.DrawCatmullRomCurve(this, prev, from, to, to + (to - from));
             queueCount = 0;
         }
 
@@ -169,7 +173,7 @@ namespace JanSharp
             {
                 if (chalkboardPointedAt == null || hit.transform != chalkboardPointedAt.transform)
                 {
-                    FinishDrawingLineOnSender();
+                    TerminateLineOnSender();
                     Chalkboard prevBoard = chalkboardPointedAt;
                     chalkboardPointedAt = hit.transform.GetComponent<Chalkboard>();
                     if (chalkboardPointedAt == null)
@@ -220,10 +224,20 @@ namespace JanSharp
                 chalkboardInLS = chalkboardInGS;
         }
 
-        private void SendPointIA(Vector2Int point)
+        private void WritePoint(Vector2Int point)
         {
             lockstep.WriteUShort((ushort)point.x);
             lockstep.WriteUShort((ushort)point.y);
+        }
+
+        private Vector2Int ReadPoint()
+        {
+            return new Vector2Int(lockstep.ReadUShort(), lockstep.ReadUShort());
+        }
+
+        private void SendPointIA(Vector2Int point)
+        {
+            WritePoint(point);
             lockstep.SendInputAction(pointIAId);
             // Latency State.
             prevSentPoint = point;
@@ -234,8 +248,9 @@ namespace JanSharp
         [LockstepInputAction(nameof(pointIAId))]
         public void OnPointIA()
         {
-            Vector2Int point = new Vector2Int(lockstep.ReadUShort(), lockstep.ReadUShort());
-            DrawToPoint(point);
+            Vector2Int point = ReadPoint();
+            chalkboardInGS.RecordPointInGS(this, point);
+            DrawToPointInGS(point);
         }
 
         private void SendLineTerminationIA()
@@ -249,16 +264,50 @@ namespace JanSharp
         [LockstepInputAction(nameof(lineTerminationIAId))]
         public void OnLineTerminationIA()
         {
-            FinishDrawingLine();
+            chalkboardInGS.RecordLineTerminationInGS(this);
+            TerminateLineInGS();
+        }
+
+        public void SetDeserializingForBoard(Chalkboard chalkboard)
+        {
+            if (isDeserializingForBoard)
+                return;
+            isDeserializingForBoard = true;
+            stashedQueue = queue;
+            stashedQueueStartIndex = queueStartIndex;
+            stashedQueueCount = queueCount;
+            stashedChalkboard = chalkboardInGS;
+
+            chalkboardInGS = chalkboard;
+        }
+
+        public void StopDeserializingForBoard()
+        {
+            if (!isDeserializingForBoard)
+                return;
+            isDeserializingForBoard = false;
+            queue = stashedQueue;
+            queueStartIndex = stashedQueueStartIndex;
+            queueCount = stashedQueueCount;
+            chalkboardInGS = stashedChalkboard;
         }
 
         public void SerializeGameState()
         {
+            lockstep.WriteByte((byte)queueCount);
+            for (int i = 0; i < queueCount; i++)
+                WritePoint(queue[(queueStartIndex + i) % QueueSize]);
+
             lockstep.WriteSmallUInt(chalkboardInGS == null ? 0u : chalkboardInGS.boardId + 1u);
         }
 
         public void DeserializeGameState()
         {
+            queueCount = lockstep.ReadByte();
+            queueStartIndex = 0; // To Be explicit.
+            for (int i = 0; i < queueCount; i++)
+                queue[i] = ReadPoint();
+
             uint boardId = lockstep.ReadSmallUInt();
             chalkboardInGS = boardId == 0u ? null : chalkboardManager.chalkboards[boardId - 1u];
             chalkboardInLS = chalkboardInGS;
