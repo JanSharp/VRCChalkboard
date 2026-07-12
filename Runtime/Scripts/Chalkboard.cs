@@ -49,6 +49,8 @@ namespace JanSharp
         [HideInInspector] public Transform boardParent;
         [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
 
+        private Chalk chalkForDrawing = null;
+
         #region GameState
         private Chalk activeChalk = null;
         private Vector2Int[] allActions = new Vector2Int[64];
@@ -248,12 +250,9 @@ namespace JanSharp
                 progressBar.gameObject.SetActive(false);
         }
 
-        // TODO: Change these draw functions to not take a chalk as an argument but rather use the active chalk.
-
         public void DrawPoint(Chalk chalk, Vector2Int point)
         {
-            blitMaterial.SetColor(colorPropId, chalk.color);
-            blitMaterial.SetFloat(radiusPropId, chalk.radius);
+            SetDrawingChalk(chalk);
             if (chalk.isEraser)
                 ErasePointBlit(GetPointForBlit(point));
             else
@@ -262,8 +261,7 @@ namespace JanSharp
 
         public void DrawLine(Chalk chalk, Vector2Int from, Vector2Int to)
         {
-            blitMaterial.SetColor(colorPropId, chalk.color);
-            blitMaterial.SetFloat(radiusPropId, chalk.radius);
+            SetDrawingChalk(chalk);
             if (chalk.isEraser)
                 EraseLineBlit(GetPointForBlit(from), GetPointForBlit(to));
             else
@@ -272,12 +270,22 @@ namespace JanSharp
 
         public void DrawCatmullRomCurve(Chalk chalk, Vector2Int prev, Vector2Int from, Vector2Int to, Vector2Int next)
         {
-            blitMaterial.SetColor(colorPropId, chalk.color);
-            blitMaterial.SetFloat(radiusPropId, chalk.radius);
+            SetDrawingChalk(chalk);
             if (chalk.isEraser)
                 EraseCatmullRomCurveBlit(GetPointForBlit(prev), GetPointForBlit(from), GetPointForBlit(to), GetPointForBlit(next));
             else
                 DrawCatmullRomCurveBlit(GetPointForBlit(prev), GetPointForBlit(from), GetPointForBlit(to), GetPointForBlit(next));
+        }
+
+        private void SetDrawingChalk(Chalk chalk)
+        {
+            if (chalkForDrawing == chalk)
+                return;
+            chalkForDrawing = chalk;
+            // I would expect it to be more efficient to avoid making calls to change material properties.
+            // I'd imagine that has to send data from the CPU to the GPU, and that bandwidth is a precious resource.
+            blitMaterial.SetColor(colorPropId, chalk.color);
+            blitMaterial.SetFloat(radiusPropId, chalk.radius);
         }
 
         public void RecordPointInGS(Chalk chalk, Vector2Int point)
