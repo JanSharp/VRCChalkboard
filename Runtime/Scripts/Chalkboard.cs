@@ -186,25 +186,11 @@ namespace JanSharp
             SwapRenderTextures();
         }
 
-        private void DrawLinesBlit() // TODO: Use this when drawing many lines.
-        {
-            blitMaterial.SetVectorArray(fromToArrayPropId, fromToBatch);
-            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 5);
-            SwapRenderTextures();
-        }
-
-        private void EraseLinesBlit() // TODO: Use this when drawing many lines.
-        {
-            blitMaterial.SetVectorArray(fromToArrayPropId, fromToBatch);
-            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 6);
-            SwapRenderTextures();
-        }
-
         private void DrawCatmullRomCurveBlit(Vector2 prev, Vector2 from, Vector2 to, Vector2 next)
         {
             blitMaterial.SetVector(fromToPropId, new Vector4(from.x, from.y, to.x, to.y));
             blitMaterial.SetVector(controlPointsPropId, new Vector4(prev.x, prev.y, next.x, next.y));
-            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 7);
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 5);
             SwapRenderTextures();
         }
 
@@ -212,7 +198,7 @@ namespace JanSharp
         {
             blitMaterial.SetVector(fromToPropId, new Vector4(from.x, from.y, to.x, to.y));
             blitMaterial.SetVector(controlPointsPropId, new Vector4(prev.x, prev.y, next.x, next.y));
-            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 8);
+            VRCGraphics.Blit(activeTexture, tempTexture, blitMaterial, pass: 6);
             SwapRenderTextures();
         }
 

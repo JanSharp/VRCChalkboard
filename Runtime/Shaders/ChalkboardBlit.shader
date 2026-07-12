@@ -14,7 +14,6 @@ Shader "Hidden/Chalkboard Blit"
 
   #include "UnityCG.cginc"
 
-  #define ArraySize 32
   #define CurveArraySize 8
 
   uniform sampler2D _MainTex;
@@ -111,22 +110,6 @@ Shader "Hidden/Chalkboard Blit"
     float projectedLength = clamp(dot(fromToDir, scaledUV - from), 0, length(fromTo));
     float2 closestPoint = from + fromToDir * projectedLength;
     return length(closestPoint - scaledUV);
-  }
-
-  float findSmallestDistance(float4 fromToArray[ArraySize], float2 scaledUV)
-  {
-    float smallestDistance = 1000000000;
-
-    for (int i = 0; i < ArraySize; i++)
-    {
-      float2 from = getScaledPoint(fromToArray[i].xy);
-      if (from.x < 0)
-        break;
-      float2 to = getScaledPoint(fromToArray[i].zw);
-      smallestDistance = min(smallestDistance, calcDistanceToLine(from, to, scaledUV));
-    }
-
-    return smallestDistance;
   }
 
   float findSmallestDistanceToCurve(float4 scaledFromToArray[CurveArraySize], float2 scaledUV)
@@ -262,48 +245,6 @@ Shader "Hidden/Chalkboard Blit"
       {
         float2 scaledUV = getScaledPoint(i.uv);
         float distance = calcDistanceToLine(getScaledPoint(_FromTo.xy), getScaledPoint(_FromTo.zw), scaledUV);
-        return getErasedColor(i.uv, distance);
-      }
-
-      ENDHLSL
-    }
-
-    Pass
-    {
-      Name "Lines"
-
-      HLSLPROGRAM
-
-      #pragma vertex vert
-      #pragma fragment frag
-
-      uniform float4 _FromToArray[ArraySize];
-
-      half4 frag(Interpolator i) : SV_Target
-      {
-        float2 scaledUV = getScaledPoint(i.uv);
-        float distance = findSmallestDistance(_FromToArray, scaledUV);
-        return getDrawnColor(i.uv, distance);
-      }
-
-      ENDHLSL
-    }
-
-    Pass
-    {
-      Name "Erase Lines"
-
-      HLSLPROGRAM
-
-      #pragma vertex vert
-      #pragma fragment frag
-
-      uniform float4 _FromToArray[ArraySize];
-
-      half4 frag(Interpolator i) : SV_Target
-      {
-        float2 scaledUV = getScaledPoint(i.uv);
-        float distance = findSmallestDistance(_FromToArray, scaledUV);
         return getErasedColor(i.uv, distance);
       }
 
