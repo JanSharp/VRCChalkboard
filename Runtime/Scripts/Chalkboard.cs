@@ -7,9 +7,19 @@ using VRC.Udon.Common.Interfaces;
 
 namespace JanSharp
 {
-    [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
-    public class Chalkboard : UdonSharpBehaviour
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class Chalkboard : LockstepGameState
     {
+        [Tooltip("Best to capitalize each word and include the word 'Chalkboard'")]
+        public string uniqueDisplayName = "Unnamed Chalkboard";
+        public override string GameStateInternalName => $"jansharp.chalkboard-{uniqueDisplayName.ToLower().Replace(' ', '-')}";
+        public override string GameStateDisplayName => uniqueDisplayName;
+        public override bool GameStateSupportsImportExport => false;
+        public override uint GameStateDataVersion => 0u;
+        public override uint GameStateLowestSupportedDataVersion => 0u;
+        public override LockstepGameStateOptionsUI ExportUI => null;
+        public override LockstepGameStateOptionsUI ImportUI => null;
+
         public Transform bottomLeft;
         public Transform topRight;
         public Renderer targetRenderer;
@@ -34,7 +44,7 @@ namespace JanSharp
         [System.NonSerialized] public float yAspectRatio;
         [System.NonSerialized] public float resolution;
 
-        [HideInInspector] public int boardId;
+        [HideInInspector] public uint boardId;
         [HideInInspector] public Transform boardParent;
         [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
         private int localUsageCount;
@@ -65,17 +75,18 @@ namespace JanSharp
         /// pixels if we assume the texture to be powers of two, which is likely.</para>
         /// <para>Also note that with the <see cref="pixelCenterShift"/>, using 1023 could exceed 1.</para>
         /// </summary>
-        private const float FloatSyncedResolution = 1024f;
+        public const float FloatSyncedResolution = 1 << 16;
+        public const float FloatHighestSyncedAxisValue = FloatSyncedResolution - 1f;
         private Vector2 pixelCenterShift = new Vector2(0.5f, 0.5f);
         private Chalk prevChalk;
         private Vector2Int prevPoint;
         private bool waitingToStartSending;
         private bool firstSend;
         private bool sending;
-        [UdonSynced] private ulong syncedActions1;
-        [UdonSynced] private ulong syncedActions2;
-        [UdonSynced] private ulong syncedActions3;
-        [UdonSynced] private ulong syncedActions4;
+        private ulong syncedActions1;
+        private ulong syncedActions2;
+        private ulong syncedActions3;
+        private ulong syncedActions4;
         private float expectedReceivedActionsCount = float.PositiveInfinity;
         private float currentReceivedActionIndex;
         private int currentSyncedIndex;
@@ -125,8 +136,14 @@ namespace JanSharp
             //
             // I am going to assume that depth 0 means turning off depth,
             // but the shader also has ZTest Always so it doesn't really matter.
+            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             tempTexture = new RenderTexture(width, height, depth: 0);
+            sw.Stop();
+            Debug.Log($"<dlt> creating render texture: width: {width}, height: {height}, ms: {sw.Elapsed.TotalMilliseconds:f3}");
+            sw.Restart();
             activeTexture = new RenderTexture(width, height, depth: 0);
+            sw.Stop();
+            Debug.Log($"<dlt> creating render texture: width: {width}, height: {height}, ms: {sw.Elapsed.TotalMilliseconds:f3}");
 
             dummyRenderer.sharedMaterial = blitMaterial;
             blitMaterial = dummyRenderer.material; // Create a new instance of the material.
@@ -266,8 +283,8 @@ namespace JanSharp
             IncrementLocalUse();
             UseChalk(chalk);
             AddAction(point.x | (point.y << AxisBitCount));
-            if (!catchingUp && !catchingUpWithTheQueue)
-                DrawPointInternal(chalk, point);
+            // if (!catchingUp && !catchingUpWithTheQueue)
+            DrawPointInternal(chalk, point);
             prevPoint = point;
         }
 
@@ -278,8 +295,8 @@ namespace JanSharp
             if (from != prevPoint)
                 AddAction(from.x | (from.y << AxisBitCount));
             AddAction(to.x | (to.y << AxisBitCount) | IntPointHasPrev);
-            if (!catchingUp && !catchingUpWithTheQueue)
-                DrawLineInternal(chalk, from, to);
+            // if (!catchingUp && !catchingUpWithTheQueue)
+            DrawLineInternal(chalk, from, to);
             prevPoint = to;
         }
 
@@ -287,17 +304,17 @@ namespace JanSharp
         {
             IncrementLocalUse();
             UseChalk(chalk);
-            if (!catchingUp && !catchingUpWithTheQueue)
-                DrawCurveInternal(chalk, prev, from, to, next);
+            // if (!catchingUp && !catchingUpWithTheQueue)
+            DrawCurveInternal(chalk, prev, from, to, next);
             // TODO: Save actions.
         }
 
         private void IncrementLocalUse()
         {
-            // if some player is drawing on a board a lot then we'll try making them the owner of it.
-            // that's purely done to spread out ownerships and with it load between players
-            if (((++localUsageCount) % AttemptToTakeOwnershipInterval) == 0)
-                Networking.SetOwner(Networking.LocalPlayer, this.gameObject);
+            // // if some player is drawing on a board a lot then we'll try making them the owner of it.
+            // // that's purely done to spread out ownerships and with it load between players
+            // if (((++localUsageCount) % AttemptToTakeOwnershipInterval) == 0)
+            //     Networking.SetOwner(Networking.LocalPlayer, this.gameObject);
         }
 
         private void UseChalk(Chalk chalk)
@@ -306,7 +323,7 @@ namespace JanSharp
                 return;
             prevChalk = chalk;
             // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
-            AddAction((chalk.chalkId + 1) | (IntSpecialY << AxisBitCount));
+            AddAction(((int)chalk.chalkId + 1) | (IntSpecialY << AxisBitCount));
             prevPoint = Vector2Int.zero;
         }
 
@@ -395,56 +412,56 @@ namespace JanSharp
             }
         }
 
-        public override void OnOwnershipTransferred(VRCPlayerApi player)
-        {
-            if (catchingUp && player.isLocal)
-            {
-                // well, the person sending to us left and assuming what is stated below about instance masters and ownership
-                // is correct we are now the one with the most information about the board, even though we don't have all of it.
-                // so we just pretend that we finished catching up
-                Debug.Log($"<dlt> we're not caught up but the last person having all data about the board left, so we're moving on.");
-                StartCatchingUpWithQueue();
+        // public override void OnOwnershipTransferred(VRCPlayerApi player)
+        // {
+        //     if (catchingUp && player.isLocal)
+        //     {
+        //         // well, the person sending to us left and assuming what is stated below about instance masters and ownership
+        //         // is correct we are now the one with the most information about the board, even though we don't have all of it.
+        //         // so we just pretend that we finished catching up
+        //         Debug.Log($"<dlt> we're not caught up but the last person having all data about the board left, so we're moving on.");
+        //         StartCatchingUpWithQueue();
 
-                // if someone else is also still catching up we have to tell them that there is nothing to receive anymore.
-                // we can't use the `somebodyIsCatchingUp` flag because if we ourselves were catching up we then that flag
-                // is always false. Changing that without also making it true when only we are catching up is not straight
-                // forward so we just sync the "we're done" metadata flag no matter what
-                sending = true;
-                // technically these 2 should already (still) be 0 at this point, but there is no need to save on these 2 statements
-                currentSyncedIndex = 0;
-                actionsCountRequiredToSync = 0;
-                RequestSerialization();
-                return;
-            }
-            // I remember hearing something about "the master of the instance is always the one who's been the longest in the instance"
-            // and I've also heard that "the default owner of any object is the master", which would make me guess that if the current
-            // owner of this object leaves (or crashes, same thing) the player who's been in the instance the longest becomes the owner.
-            // If that is true then that works in our favor because the player who's been in the instance the longest naturally has
-            // the most information about all the boards in the world.
-            // Even if this isn't the case, trying to figure out who still has the most information about a board and transferring
-            // ownership to them is damn near impossible. Like it's not impossible but not reasonable or feasible
-            //
-            // also note that if the player who was sending for late joiners leaves/crashes then the new owner is just going to start
-            // from the beginning. I thought about syncing the index for about where we're at, but it actually adds quite a lot of
-            // complexity. So considering this isn't exactly common I'll call it good enough since it doesn't break at least... in theory
-            if (somebodyIsCatchingUp && player.isLocal)
-            {
-                catchingUp = false;
-                catchingUpWithTheQueue = false;
-                if (progressBar != null)
-                    progressBar.gameObject.SetActive(false);
-                catchUpQueue = null;
-                catchUpQueueCount = 0;
-                catchUpQueueIndex = 0;
-                receivedChalk = null;
-                InitSending();
-            }
-        }
+        //         // if someone else is also still catching up we have to tell them that there is nothing to receive anymore.
+        //         // we can't use the `somebodyIsCatchingUp` flag because if we ourselves were catching up we then that flag
+        //         // is always false. Changing that without also making it true when only we are catching up is not straight
+        //         // forward so we just sync the "we're done" metadata flag no matter what
+        //         sending = true;
+        //         // technically these 2 should already (still) be 0 at this point, but there is no need to save on these 2 statements
+        //         currentSyncedIndex = 0;
+        //         actionsCountRequiredToSync = 0;
+        //         RequestSerialization();
+        //         return;
+        //     }
+        //     // I remember hearing something about "the master of the instance is always the one who's been the longest in the instance"
+        //     // and I've also heard that "the default owner of any object is the master", which would make me guess that if the current
+        //     // owner of this object leaves (or crashes, same thing) the player who's been in the instance the longest becomes the owner.
+        //     // If that is true then that works in our favor because the player who's been in the instance the longest naturally has
+        //     // the most information about all the boards in the world.
+        //     // Even if this isn't the case, trying to figure out who still has the most information about a board and transferring
+        //     // ownership to them is damn near impossible. Like it's not impossible but not reasonable or feasible
+        //     //
+        //     // also note that if the player who was sending for late joiners leaves/crashes then the new owner is just going to start
+        //     // from the beginning. I thought about syncing the index for about where we're at, but it actually adds quite a lot of
+        //     // complexity. So considering this isn't exactly common I'll call it good enough since it doesn't break at least... in theory
+        //     if (somebodyIsCatchingUp && player.isLocal)
+        //     {
+        //         catchingUp = false;
+        //         catchingUpWithTheQueue = false;
+        //         if (progressBar != null)
+        //             progressBar.gameObject.SetActive(false);
+        //         catchUpQueue = null;
+        //         catchUpQueueCount = 0;
+        //         catchUpQueueIndex = 0;
+        //         receivedChalk = null;
+        //         InitSending();
+        //     }
+        // }
 
-        public override bool OnOwnershipRequest(VRCPlayerApi requestingPlayer, VRCPlayerApi requestedOwner)
-        {
-            return !somebodyIsCatchingUp && !catchingUp && !catchingUpWithTheQueue && !sending && !waitingToStartSending;
-        }
+        // public override bool OnOwnershipRequest(VRCPlayerApi requestingPlayer, VRCPlayerApi requestedOwner)
+        // {
+        //     return !somebodyIsCatchingUp && !catchingUp && !catchingUpWithTheQueue && !sending && !waitingToStartSending;
+        // }
 
         private void InitSending()
         {
@@ -519,7 +536,7 @@ namespace JanSharp
                 firstSend = true;
                 sending = true;
             }
-            RequestSerialization();
+            // RequestSerialization();
         }
 
         public override void OnPostSerialization(SerializationResult result)
@@ -653,6 +670,15 @@ namespace JanSharp
             if (progressBar != null)
                 progressBar.value = (float)catchUpQueueIndex / (float)catchUpQueueCount;
             SendCustomEventDelayedFrames(nameof(CatchUpWithQueue), 1);
+        }
+
+        public override void SerializeGameState(bool isExport, LockstepGameStateOptionsData exportOptions)
+        {
+        }
+
+        public override string DeserializeGameState(bool isImport, uint importedDataVersion, LockstepGameStateOptionsData importOptions)
+        {
+            return null;
         }
     }
 }

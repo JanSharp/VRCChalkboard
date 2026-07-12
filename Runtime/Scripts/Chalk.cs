@@ -2,11 +2,10 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 using VRC.SDKBase;
-using VRC.Udon.Common;
 
 namespace JanSharp
 {
-    [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class Chalk : UdonSharpBehaviour
     {
         [SerializeField] private VRC_Pickup pickup;
@@ -19,9 +18,10 @@ namespace JanSharp
         [System.NonSerialized] public float radius;
         [FormerlySerializedAs("isSponge")]
         [SerializeField] public bool isEraser;
+        [HideInInspector][SingletonReference] public LockstepAPI lockstep;
         [HideInInspector][SingletonReference] public UpdateManager updateManager;
         [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
-        [HideInInspector] public int chalkId;
+        [HideInInspector] public uint chalkId;
         // for UpdateManager
         private int customUpdateInternalIndex;
         private bool holding;
@@ -33,46 +33,21 @@ namespace JanSharp
         private float movementStartTime;
         private const float MaxDistance = 12f;
 
-        private const int ActionBitCount = 20;
-        private const int AxisBitCount = 10;
-        private const ulong ActionBits = 0xfffffUL;
-        [UdonSynced]
-        private ulong syncedActions;
-        private int[] pointsStage = new int[4];
-        private int pointsStageCount;
-        private int pointsStageStartIndex;
-        private const int IntUnusedAction = 0; // x + y
-        /// <summary>
-        /// <para>With y 0 it is a special action. x also being 0 means it is unused. Non zero x means it is a
-        /// switch to a board with an index of <c>x - 1</c>.</para>
-        /// </summary>
-        private const int IntSpecialY = 0; // just y
-        private const int IntLineTerminationX = 1; // just x
-        private const int FirstValidX = 0;
-        private const int FirstValidY = 1;
-        private const int SyncedResolution = 1024;
-        private const int HighestSyncedAxisValue = 1023;
-        private const int IntAxisBits = 0x3ff;
-        private bool ignoreNextSync = true;
+        private Vector2Int prevSentPoint;
+        private int sentLinePointCount = 0;
 
-        private const float LateJoinerSyncDelay = 15f;
-        private float lastTimeAPlayerJoined;
-        private int currentPlayerCount;
-        private int CurrentPlayerCount
-        {
-            get => currentPlayerCount;
-            set
-            {
-                currentPlayerCount = value;
-                localPlayerIsAlone = value <= 1;
-            }
-        }
-        private bool localPlayerIsAlone = true;
-        private Chalkboard lastSyncedChalkboard;
-        private Chalkboard chalkboard;
+        private Chalkboard chalkboardPointedAt = null;
+
+        private Chalkboard chalkboardInLS = null;
+        #region GameState
+        private Chalkboard chalkboardInGS = null;
+        #endregion
+
+        private uint localPlayerId;
 
         private void Start()
         {
+            localPlayerId = (uint)Networking.LocalPlayer.playerId;
             radius = thickness / 2f;
         }
 
@@ -84,12 +59,12 @@ namespace JanSharp
 
         public override void OnDrop()
         {
-            if (chalkboard != null)
-                chalkboard.HidePointer();
+            if (chalkboardPointedAt != null)
+                chalkboardPointedAt.HidePointer();
             updateManager.Deregister(this);
             // because I don't trust VRC
             holding = false;
-            FinishDrawingLine(isSending: true);
+            FinishDrawingLineOnSender();
         }
 
         public override void OnPickupUseDown()
@@ -100,58 +75,31 @@ namespace JanSharp
         public override void OnPickupUseUp()
         {
             holding = false;
-            FinishDrawingLine(isSending: true);
+            FinishDrawingLineOnSender();
         }
 
         private void ShowPointer()
         {
-            chalkboard.ShowPointer(this, pointer.x, pointer.y);
+            chalkboardPointedAt.ShowPointer(this, pointer.x, pointer.y);
         }
 
         private Vector2 GetPoint01(Vector2Int point)
         {
             return new Vector2(
-                point.x * chalkboard.xAspectRatio,
-                point.y * chalkboard.yAspectRatio);
+                point.x * chalkboardPointedAt.xAspectRatio,
+                point.y * chalkboardPointedAt.yAspectRatio);
         }
 
         private float GetRealPixelDistance(Vector2Int a, Vector2Int b)
         {
-            return Vector2.Distance(GetPoint01(a), GetPoint01(b)) * chalkboard.resolution;
+            return Vector2.Distance(GetPoint01(a), GetPoint01(b)) * chalkboardPointedAt.resolution;
         }
 
-        private void FinishDrawingLine(bool isSending)
+        private bool ShouldSendPoint()
         {
-            if (queueCount == 0)
-                return;
-            Vector2Int to = queue[queueStartIndex];
-            if (isSending && to != pointer) // When we are receiving, ignore pointer, it is meaningless.
-            {
-                if ((queueCount == 1 || GetRealPixelDistance(to, pointer) > 5f))
-                {
-                    AddPointToSyncedPoints(pointer);
-                    RecordPoint(pointer);
-                }
-                to = pointer;
-            }
-            Vector2Int prev = queue[(queueStartIndex + 2) % QueueSize];
-            Vector2Int from = queue[(queueStartIndex + 1) % QueueSize];
-            if (queueCount == 1)
-                lastSyncedChalkboard.DrawPoint(this, to);
-            else if (queueCount == 2)
-                lastSyncedChalkboard.DrawLine(this, from, to);
-            else
-                lastSyncedChalkboard.DrawCurve(this, prev, from, to, to + (to - from));
-            queueCount = 0;
-            if (isSending)
-                AddLineTerminationToSyncedPoints();
-        }
-
-        private bool ShouldRecordPoint()
-        {
-            if (queueCount == 0)
+            if (sentLinePointCount == 0)
                 return true;
-            float realDistance = GetRealPixelDistance(queue[queueStartIndex], pointer);
+            float realDistance = GetRealPixelDistance(prevSentPoint, pointer);
             float time = Time.time;
             if (realDistance == 0f)
             {
@@ -162,7 +110,19 @@ namespace JanSharp
                 || realDistance > 20f;
         }
 
-        private void RecordPoint(Vector2Int point)
+        private void FinishDrawingLineOnSender()
+        {
+            if (sentLinePointCount == 0)
+                return;
+            if (prevSentPoint != pointer
+                && (sentLinePointCount == 1 || GetRealPixelDistance(prevSentPoint, pointer) > 5f))
+            {
+                SendPointOnPointedAtBoard(pointer);
+            }
+            SendLineTerminationIA();
+        }
+
+        private void DrawToPoint(Vector2Int point)
         {
             movementStartTime = Time.time;
             if (queueCount == QueueSize)
@@ -173,7 +133,7 @@ namespace JanSharp
                 Vector2Int from = queue[(queueStartIndex + 2) % QueueSize];
                 Vector2Int to = queue[(queueStartIndex + 1) % QueueSize];
                 Vector2Int next = queue[queueStartIndex];
-                lastSyncedChalkboard.DrawCurve(this, from + (from - to), from, to, next);
+                chalkboardInGS.DrawCurve(this, from + (from - to), from, to, next);
             }
             else if (queueCount == 4)
             {
@@ -181,190 +141,125 @@ namespace JanSharp
                 Vector2Int from = queue[(queueStartIndex + 2) % QueueSize];
                 Vector2Int to = queue[(queueStartIndex + 1) % QueueSize];
                 Vector2Int next = queue[queueStartIndex];
-                lastSyncedChalkboard.DrawCurve(this, prev, from, to, next);
+                chalkboardInGS.DrawCurve(this, prev, from, to, next);
             }
+        }
+
+        private void FinishDrawingLine()
+        {
+            if (queueCount == 0)
+                return;
+            Vector2Int prev = queue[(queueStartIndex + 2) % QueueSize];
+            Vector2Int from = queue[(queueStartIndex + 1) % QueueSize];
+            Vector2Int to = queue[queueStartIndex];
+            if (queueCount == 1)
+                chalkboardInGS.DrawPoint(this, to);
+            else if (queueCount == 2)
+                chalkboardInGS.DrawLine(this, from, to);
+            else
+                chalkboardInGS.DrawCurve(this, prev, from, to, to + (to - from));
+            queueCount = 0;
         }
 
         public void CustomUpdate()
         {
             if (Physics.Raycast(aimPoint.position, aimPoint.forward, out RaycastHit hit, MaxDistance, layerMask.value) && hit.transform != null)
             {
-                if (chalkboard == null || hit.transform != chalkboard.transform)
+                if (chalkboardPointedAt == null || hit.transform != chalkboardPointedAt.transform)
                 {
-                    FinishDrawingLine(isSending: true);
-                    Chalkboard prevBoard = chalkboard;
-                    chalkboard = hit.transform.GetComponent<Chalkboard>();
-                    if (chalkboard == null)
+                    FinishDrawingLineOnSender();
+                    Chalkboard prevBoard = chalkboardPointedAt;
+                    chalkboardPointedAt = hit.transform.GetComponent<Chalkboard>();
+                    if (chalkboardPointedAt == null)
                     {
                         if (prevBoard != null)
                             prevBoard.HidePointer();
                         return;
                     }
                 }
-                Vector3 localHitPos = chalkboard.boardParent.InverseTransformPoint(hit.point);
-                Vector3 blPos = chalkboard.bottomLeft.localPosition;
-                Vector3 trPos = chalkboard.topRight.localPosition;
-                pointer.x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * SyncedResolution, FirstValidX, HighestSyncedAxisValue);
-                pointer.y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * SyncedResolution, FirstValidY, HighestSyncedAxisValue);
+                Vector3 localHitPos = chalkboardPointedAt.boardParent.InverseTransformPoint(hit.point);
+                Vector3 blPos = chalkboardPointedAt.bottomLeft.localPosition;
+                Vector3 trPos = chalkboardPointedAt.topRight.localPosition;
+                pointer.x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * Chalkboard.FloatSyncedResolution, 0f, Chalkboard.FloatHighestSyncedAxisValue);
+                pointer.y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * Chalkboard.FloatSyncedResolution, 0f, Chalkboard.FloatHighestSyncedAxisValue);
                 if (!holding)
                 {
                     ShowPointer();
                     return;
                 }
-                if (ShouldRecordPoint())
-                {
-                    AddPointToSyncedPoints(pointer);
-                    RecordPoint(pointer);
-                }
+                if (ShouldSendPoint())
+                    SendPointOnPointedAtBoard(pointer);
                 ShowPointer(); // TODO: show preview instead.
             }
         }
 
-        private void AddPointToSyncedPoints(Vector2Int point)
+        private void SendPointOnPointedAtBoard(Vector2Int point)
         {
-            // if the local player is the only player in the instance then nothing _must_ be synced.
-            // late joiner syncing is handled by the boards
-            if (localPlayerIsAlone)
-            {
-                // has to set the last synced chalkboard even though it's not really synced since there is no one to sync with
-                // because other logic requires `lastSyncedChalkboard` to be set. when someone joins this is reset anyway
-                lastSyncedChalkboard = chalkboard;
-                return;
-            }
-
-            bool changedBoard = chalkboard != lastSyncedChalkboard || (lastTimeAPlayerJoined + LateJoinerSyncDelay) > Time.time;
-            if (changedBoard)
-            {
-#if ChalkboardDebug
-                Debug.Log($"<dlt> adding switch to board id: {chalkboard.boardId}");
-#endif
-                lastSyncedChalkboard = chalkboard;
-                // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
-                ArrQueue.Enqueue(ref pointsStage, ref pointsStageStartIndex, ref pointsStageCount,
-                    (chalkboard.boardId + 2) | (IntSpecialY << AxisBitCount));
-            }
-
-#if ChalkboardDebug
-            Debug.Log($"<dlt> adding point x: {pointer.x}, y: {pointer.y}");
-#endif
-            ArrQueue.Enqueue(ref pointsStage, ref pointsStageStartIndex, ref pointsStageCount,
-                pointer.x | (pointer.y << AxisBitCount));
-            Networking.SetOwner(Networking.LocalPlayer, this.gameObject);
-            RequestSerialization();
+            if (chalkboardInLS != chalkboardPointedAt)
+                SendChangeBoardIA(chalkboardPointedAt);
+            SendPointIA(point);
         }
 
-        private void AddLineTerminationToSyncedPoints()
+        private void SendChangeBoardIA(Chalkboard chalkboard)
         {
-            if (localPlayerIsAlone)
-                return;
-            // The right side of the | is redundant, but kept for find all references of IntSpecialY sake.
-            ArrQueue.Enqueue(ref pointsStage, ref pointsStageStartIndex, ref pointsStageCount,
-                IntLineTerminationX | (IntSpecialY << AxisBitCount));
+            lockstep.WriteSmallUInt(chalkboard.boardId);
+            lockstep.SendInputAction(changeBoardIAId);
+            // Latency hiding.
+            chalkboardInLS = chalkboard;
         }
 
-        public override void OnPlayerJoined(VRCPlayerApi player)
+        [HideInInspector][SerializeField] private uint changeBoardIAId;
+        [LockstepInputAction(nameof(changeBoardIAId))]
+        public void OnChangeBoardIA()
         {
-            // have to do both to handle the chalk being used _right now_ as well as at some random point in the future
-            lastSyncedChalkboard = null;
-            lastTimeAPlayerJoined = Time.time;
-            CurrentPlayerCount++;
+            uint boardId = lockstep.ReadSmallUInt();
+            chalkboardInGS = chalkboardManager.chalkboards[boardId];
+            if (lockstep.SendingPlayerId != localPlayerId)
+                chalkboardInLS = chalkboardInGS;
         }
 
-        public override void OnPlayerLeft(VRCPlayerApi player)
+        private void SendPointIA(Vector2Int point)
         {
-            CurrentPlayerCount--;
+            lockstep.WriteUShort((ushort)point.x);
+            lockstep.WriteUShort((ushort)point.y);
+            lockstep.SendInputAction(pointIAId);
+            // Latency State.
+            prevSentPoint = point;
+            sentLinePointCount++;
         }
 
-        public override void OnPreSerialization()
+        [HideInInspector][SerializeField] private uint pointIAId;
+        [LockstepInputAction(nameof(pointIAId))]
+        public void OnPointIA()
         {
-#if ChalkboardDebug
-            Debug.Log($"<dlt> sending {System.Math.Min(pointsStageCount, 3)} actions");
-#endif
-            syncedActions = 0UL;
-            if (pointsStageCount == 0 || ignoreNextSync)
-                return;
-            for (int i = 0; i < System.Math.Min(pointsStageCount, 3); i++)
-            {
-                int stageIndex = (pointsStageStartIndex + i) % pointsStage.Length;
-                syncedActions |= ((ulong)(pointsStage[stageIndex] & 0x1fffffU)) << (i * ActionBitCount);
-            }
-
-            if (pointsStageCount <= 3)
-            {
-                pointsStageCount = 0;
-                pointsStageStartIndex = 0;
-            }
-            else
-            {
-                pointsStageCount -= 3;
-                pointsStageStartIndex = (pointsStageStartIndex + 3) % pointsStage.Length;
-                SendCustomEventDelayedFrames(nameof(RequestSerializationDelayed), 1);
-            }
+            Vector2Int point = new Vector2Int(lockstep.ReadUShort(), lockstep.ReadUShort());
+            DrawToPoint(point);
         }
 
-        public void RequestSerializationDelayed() => RequestSerialization();
-
-        public override void OnPostSerialization(SerializationResult result)
+        private void SendLineTerminationIA()
         {
-#if ChalkboardDebug
-            Debug.Log($"<dlt> on post: success: {result.success}, byteCount: {result.byteCount}");
-#endif
-            if (!result.success)
-            {
-                // If it wasn't successful, retry.
-                SendCustomEventDelayedSeconds(nameof(RequestSerializationDelayed), 10f);
-            }
-            else if (ignoreNextSync)
-            {
-                // If it was successful, and we're ignoring the next sync, unset the ignore flag and send as soon as possible.
-                ignoreNextSync = false;
-                SendCustomEventDelayedFrames(nameof(RequestSerializationDelayed), 1);
-            }
+            lockstep.SendInputAction(lineTerminationIAId);
+            // Latency State.
+            sentLinePointCount = 0;
         }
 
-        public override void OnDeserialization()
+        [HideInInspector][SerializeField] private uint lineTerminationIAId;
+        [LockstepInputAction(nameof(lineTerminationIAId))]
+        public void OnLineTerminationIA()
         {
-            if (ignoreNextSync)
-            {
-                ignoreNextSync = false;
-                return;
-            }
+            FinishDrawingLine();
+        }
 
-            for (int i = 0; i < 3; i++)
-            {
-                int point = (int)((syncedActions >> (i * ActionBitCount)) & ActionBits);
-                if (point == IntUnusedAction)
-                    break;
-                int x = point & IntAxisBits;
-                int y = (point >> AxisBitCount) & IntAxisBits;
-                if (y == IntSpecialY)
-                {
-                    if (x == IntLineTerminationX)
-                    {
-#if ChalkboardDebug
-                        Debug.Log($"<dlt> received line termination");
-#endif
-                        FinishDrawingLine(isSending: false);
-                    }
-                    else
-                    {
-#if ChalkboardDebug
-                        Debug.Log($"<dlt> received switch to board id: {x - 2}");
-#endif
-                        lastSyncedChalkboard = chalkboardManager.chalkboards[x - 2];
-                    }
-                }
-                else
-                {
-#if ChalkboardDebug
-                    Debug.Log($"<dlt> received point x: {x}, y: {y}");
-#endif
-                    if (lastSyncedChalkboard == null)
-                        Debug.LogWarning($"<dlt> received point before receiving any switch to a board?!", this);
-                    else
-                        RecordPoint(new Vector2Int(x, y));
-                }
-            }
+        public void SerializeGameState()
+        {
+            lockstep.WriteSmallUInt(chalkboardInGS == null ? 0u : chalkboardInGS.boardId + 1u);
+        }
+
+        public void DeserializeGameState()
+        {
+            uint boardId = lockstep.ReadSmallUInt();
+            chalkboardInGS = boardId == 0u ? null : chalkboardManager.chalkboards[boardId - 1u];
+            chalkboardInLS = chalkboardInGS;
         }
     }
 }

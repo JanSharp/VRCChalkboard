@@ -52,10 +52,10 @@ namespace JanSharp
         private static void SetIds<T>(T[] allValues, string idPropertyName)
             where T : Object
         {
-            for (int i = 0; i < allValues.Length; i++)
+            for (uint i = 0u; i < (uint)allValues.Length; i++)
             {
                 SerializedObject so = new SerializedObject(allValues[i]);
-                so.FindProperty(idPropertyName).intValue = i;
+                so.FindProperty(idPropertyName).uintValue = i;
                 so.ApplyModifiedProperties();
             }
         }
