@@ -26,10 +26,12 @@ namespace JanSharp
         private int customUpdateInternalIndex;
         private bool holding;
         private Vector2Int pointer;
+        #region GameState
         private const int QueueSize = 4;
         private Vector2Int[] queue = new Vector2Int[QueueSize];
         private int queueStartIndex = 0;
         private int queueCount = 0;
+        #endregion
         private float movementStartTime;
         private const float MaxDistance = 12f;
 
@@ -80,7 +82,7 @@ namespace JanSharp
 
         private void ShowPointer()
         {
-            chalkboardPointedAt.ShowPointer(this, pointer.x, pointer.y);
+            chalkboardPointedAt.ShowPointer(this, pointer);
         }
 
         private Vector2 GetPoint01(Vector2Int point)
@@ -180,8 +182,8 @@ namespace JanSharp
                 Vector3 localHitPos = chalkboardPointedAt.boardParent.InverseTransformPoint(hit.point);
                 Vector3 blPos = chalkboardPointedAt.bottomLeft.localPosition;
                 Vector3 trPos = chalkboardPointedAt.topRight.localPosition;
-                pointer.x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * Chalkboard.FloatSyncedResolution, 0f, Chalkboard.FloatHighestSyncedAxisValue);
-                pointer.y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * Chalkboard.FloatSyncedResolution, 0f, Chalkboard.FloatHighestSyncedAxisValue);
+                pointer.x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * Chalkboard.SyncedResolution, Chalkboard.LowestSyncedCoordinate, Chalkboard.HighestSyncedCoordinate);
+                pointer.y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * Chalkboard.SyncedResolution, Chalkboard.LowestSyncedCoordinate, Chalkboard.HighestSyncedCoordinate);
                 if (!holding)
                 {
                     ShowPointer();

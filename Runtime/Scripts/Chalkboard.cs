@@ -28,6 +28,9 @@ namespace JanSharp
         public string texturePropertyName = "_MainTex";
         public Material blitMaterial;
 
+        private int showPointerPropId;
+        private int pointerLocationAndRadiusPropId;
+        private int pointerColorPropId;
         private int texturePropId;
         private int colorPropId;
         private int radiusPropId;
@@ -115,6 +118,9 @@ namespace JanSharp
 
         private void Start()
         {
+            showPointerPropId = VRCShader.PropertyToID("_ShowPointer");
+            pointerLocationAndRadiusPropId = VRCShader.PropertyToID("_PointerLocationAndRadius");
+            pointerColorPropId = VRCShader.PropertyToID("_PointerColor");
             texturePropId = VRCShader.PropertyToID(texturePropertyName);
             colorPropId = VRCShader.PropertyToID("_Color");
             radiusPropId = VRCShader.PropertyToID("_Radius");
@@ -159,17 +165,17 @@ namespace JanSharp
 
         public void HidePointer()
         {
-            mpb.SetInteger("_ShowPointer", 0);
+            mpb.SetInteger(showPointerPropId, 0);
             targetRenderer.SetPropertyBlock(mpb);
         }
 
-        public void ShowPointer(Chalk chalk, int x, int y)
+        public void ShowPointer(Chalk chalk, Vector2Int point)
         {
-            mpb.SetInteger("_ShowPointer", 1);
-            Vector4 locationAndRadius = (new Vector2(x, y) + pixelCenterShift) / FloatSyncedResolution;
+            mpb.SetInteger(showPointerPropId, 1);
+            Vector4 locationAndRadius = (Vector4)GetPointForBlit(point);
             locationAndRadius.z = chalk.radius;
-            mpb.SetVector("_PointerLocationAndRadius", locationAndRadius);
-            mpb.SetColor("_PointerColor", chalk.color);
+            mpb.SetVector(pointerLocationAndRadiusPropId, locationAndRadius);
+            mpb.SetColor(pointerColorPropId, chalk.color);
             targetRenderer.SetPropertyBlock(mpb);
         }
 
