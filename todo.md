@@ -14,4 +14,4 @@
 - [ ] on desktop use the center of the screen for the raycast
 - [ ] support previews with 2 hands
 - [ ] change the should send point logic to be nice and smart
-- [ ] make game state deserialization of boards shove away any state on chalks and then restore it once done
+- [x] make game state deserialization of boards shove away any state on chalks and then restore it once done
