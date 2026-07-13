@@ -28,7 +28,6 @@ namespace JanSharp
         private bool holding;
         private Chalkboard chalkboardPointedAt = null;
         private Vector2Int pointer;
-        private float movementStartTime;
         private const float MaxDistance = 12f;
 
         #region GameState
@@ -105,15 +104,7 @@ namespace JanSharp
         {
             if (sentLinePointCount == 0)
                 return true;
-            float realDistance = GetRealPixelDistance(prevSentPoint, pointer);
-            float time = Time.time;
-            if (realDistance == 0f)
-            {
-                movementStartTime = time;
-                return false;
-            }
-            return time - movementStartTime > 2f
-                || realDistance > 20f;
+            return GetRealPixelDistance(prevSentPoint, pointer) > 20f;
         }
 
         private void TerminateLineOnSender()
@@ -130,7 +121,6 @@ namespace JanSharp
 
         public void DrawToPointInGS(Vector2Int point)
         {
-            movementStartTime = Time.time;
             if (queueCount == QueueSize)
                 ArrQueue.DequeueFromBack(ref queue, ref queueStartIndex, ref queueCount);
             ArrQueue.EnqueueAtFront(ref queue, ref queueStartIndex, ref queueCount, point);
