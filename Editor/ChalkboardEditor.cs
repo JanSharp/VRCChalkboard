@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace JanSharp
 {
-    [InitializeOnLoad]
-    internal static class ChalkboardOnBuildRegister
+    public static class ChalkboardOnBuildRegister
     {
-        static ChalkboardOnBuildRegister() => OnBuildUtil.RegisterType<Chalkboard>(OnBuild);
+        [OrderedInitializeOnLoad]
+        private static void OnAssemblyLoad() => OnBuildUtil.RegisterType<Chalkboard>(OnBuild);
 
         private static bool OnBuild(Chalkboard chalkboard)
         {

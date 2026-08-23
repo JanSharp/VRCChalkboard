@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace JanSharp
 {
-    [InitializeOnLoad]
     internal static class ChalkboardManagerOnBuild
     {
         private static Chalkboard[] allBoards;
         private static Chalk[] allChalks;
 
-        static ChalkboardManagerOnBuild()
+        [OrderedInitializeOnLoad]
+        private static void OnAssemblyLoad()
         {
             OnBuildUtil.RegisterTypeCumulative<Chalkboard>(OnChalkboardsBuild, order: -10);
             OnBuildUtil.RegisterTypeCumulative<Chalk>(OnChalkBuild, order: -10);

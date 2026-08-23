@@ -137,6 +137,33 @@ namespace JanSharp
             ClearBlit();
         }
 
+        // public Material waterBlit;
+        // public Transform visualization;
+
+        // private RenderTexture source;
+        // private RenderTexture destination;
+        // private Texture2D cpuTexture;
+
+        // private void Start2()
+        // {
+        //     // waterBlit = new Material(waterBlit);
+        //     source = new RenderTexture(1, 1, 0);
+        //     destination = new RenderTexture(1, 1, 0);
+        //     cpuTexture = new Texture2D(1, 1);
+        // }
+
+        // private void Update2()
+        // {
+        //     waterBlit.SetVector("_PositionToCheck", transform.position);
+        //     VRCGraphics.Blit(source, destination, waterBlit);
+        //     // RenderTexture.active = destination;
+        //     cpuTexture.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+        //     Color color = cpuTexture.GetPixel(0, 0);
+        //     Vector3 position = transform.position;
+        //     position.y = (color.r - 0.5f) * 10f;
+        //     visualization.position = position;
+        // }
+
         public void HidePointer()
         {
             mpb.SetInteger(showPointerPropId, 0);
