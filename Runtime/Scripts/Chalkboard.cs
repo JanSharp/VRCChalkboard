@@ -26,7 +26,6 @@ namespace JanSharp
         public string texturePropertyName = "_MainTex";
         public Material blitMaterial;
 
-        private int showPointerPropId;
         private int pointerLocationAndRadiusPropId;
         private int pointerColorPropId;
         private int texturePropId;
@@ -40,6 +39,7 @@ namespace JanSharp
         private RenderTexture tempTexture;
         private RenderTexture activeTexture;
         private MaterialPropertyBlock mpb;
+        private Material chalkboardMaterial;
         private Vector4[] fromToBatch = new Vector4[32];
         [System.NonSerialized] public float xAspectRatio;
         [System.NonSerialized] public float yAspectRatio;
@@ -92,7 +92,6 @@ namespace JanSharp
 
         private void Start()
         {
-            showPointerPropId = VRCShader.PropertyToID("_ShowPointer");
             pointerLocationAndRadiusPropId = VRCShader.PropertyToID("_PointerLocationAndRadius");
             pointerColorPropId = VRCShader.PropertyToID("_PointerColor");
             texturePropId = VRCShader.PropertyToID(texturePropertyName);
@@ -130,6 +129,8 @@ namespace JanSharp
             Destroy(dummyRenderer.gameObject);
             blitMaterial.SetTexture("_BlankTex", blankTexture);
 
+            chalkboardMaterial = targetRenderer.material;
+
             mpb = new MaterialPropertyBlock();
             mpb.SetTexture(texturePropId, activeTexture);
             targetRenderer.SetPropertyBlock(mpb);
@@ -166,18 +167,17 @@ namespace JanSharp
 
         public void HidePointer()
         {
-            mpb.SetInteger(showPointerPropId, 0);
-            targetRenderer.SetPropertyBlock(mpb);
+            chalkboardMaterial.DisableKeyword("SHOW_POINTER");
         }
 
         public void ShowPointer(Chalk chalk, Vector2Int point)
         {
-            mpb.SetInteger(showPointerPropId, 1);
             Vector4 locationAndRadius = (Vector4)GetPointForBlit(point);
             locationAndRadius.z = chalk.radius;
             mpb.SetVector(pointerLocationAndRadiusPropId, locationAndRadius);
             mpb.SetColor(pointerColorPropId, chalk.color);
             targetRenderer.SetPropertyBlock(mpb);
+            chalkboardMaterial.EnableKeyword("SHOW_POINTER");
         }
 
         private void ClearBlit()

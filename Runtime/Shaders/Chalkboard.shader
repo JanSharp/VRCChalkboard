@@ -15,8 +15,6 @@ Shader "Silent/Filamented Extras/Chalkboard"
         [Normal] _BumpMap("Normal", 2D) = "bump" {}
         _BumpScale("Normal Scale", Float) = 1
         [Space]
-        //[Toggle(SHOW_POINTER)]_ShowPointer("Show Pointer", Integer) = 0
-        _ShowPointer("Show Pointer", Integer) = 0
         _PointerLocationAndRadius("Pointer Location And Radius", Vector) = (0, 0, 0, 0)
         _PointerColor("Pointer Color", Color) = (1, 1, 1, 1)
         [Space]
@@ -99,7 +97,6 @@ Shader "Silent/Filamented Extras/Chalkboard"
     // uniform sampler2D _MainTex;
     uniform float4 _MainTex_TexelSize; // float4(1 / width, 1 / height, width, height)
     // uniform sampler2D _BumpMap;
-    uniform int _ShowPointer;
     uniform float3 _PointerLocationAndRadius;
     uniform half4 _PointerColor;
     uniform sampler2D _MOESMap;
@@ -115,7 +112,7 @@ Shader "Silent/Filamented Extras/Chalkboard"
     VertexOutputForwardBase vertBase (VertexInput v) { return vertForwardBase(v); }
     VertexOutputForwardAdd vertAdd (VertexInput v) { return vertForwardAdd(v); }
 
-// #if defined(SHOW_POINTER)
+#if defined(SHOW_POINTER)
 
 float2 getScaledPoint(float2 uv)
 {
@@ -140,7 +137,7 @@ half4 getDrawnColor(float2 uv, float distance, half4 baseColor)
     return alphaBlend(color, baseColor);
 }
 
-// #endif
+#endif
 
     // The material function itself!  You can alter the code below to add extra properties.
 inline MaterialInputs MyMaterialSetup (inout float4 i_tex, float3 i_eyeVec, half3 i_viewDirForParallax, float4 tangentToWorld[3], float3 i_posWorld)
@@ -154,13 +151,10 @@ inline MaterialInputs MyMaterialSetup (inout float4 i_tex, float3 i_eyeVec, half
     half emissionMask = packedMap.z;
     half smoothness = packedMap.w * _SmoothnessScale;
 
-    // #if defined(SHOW_POINTER)
-    if (_ShowPointer)
-    {
-        float distance = length(getScaledPoint(i_tex.xy) - getScaledPoint(_PointerLocationAndRadius.xy));
-        baseColor = getDrawnColor(i_tex.xy, distance, baseColor);
-    }
-    // #endif
+#if defined(SHOW_POINTER)
+    float distance = length(getScaledPoint(i_tex.xy) - getScaledPoint(_PointerLocationAndRadius.xy));
+    baseColor = getDrawnColor(i_tex.xy, distance, baseColor);
+#endif
 
     MaterialInputs material = (MaterialInputs)0;
     initMaterial(material);
@@ -281,7 +275,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma multi_compile_instancing
             // Uncomment the following line to enable dithering LOD crossfade. Note: there are more in the file to uncomment for other passes.
             //#pragma multi_compile _ LOD_FADE_CROSSFADE
-            // #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
 
             #pragma vertex vertBase
             #pragma fragment fragBase
@@ -314,7 +308,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma multi_compile_fog
             // Uncomment the following line to enable dithering LOD crossfade. Note: there are more in the file to uncomment for other passes.
             //#pragma multi_compile _ LOD_FADE_CROSSFADE
-            // #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
 
             #pragma vertex vertAdd
             #pragma fragment fragAdd
@@ -345,7 +339,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma multi_compile_instancing
             // Uncomment the following line to enable dithering LOD crossfade. Note: there are more in the file to uncomment for other passes.
             //#pragma multi_compile _ LOD_FADE_CROSSFADE
-            // #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
 
             #pragma vertex vertShadowCaster
             #pragma fragment fragShadowCaster
@@ -401,7 +395,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma shader_feature _EMISSION
             #pragma shader_feature _METALLICGLOSSMAP
             #pragma shader_feature ___ _DETAIL_MULX2
-            // #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
             ENDCG
         }
 
