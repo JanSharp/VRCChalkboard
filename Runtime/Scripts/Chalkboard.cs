@@ -23,22 +23,34 @@ namespace JanSharp
         public Renderer targetRenderer;
         public Renderer dummyRenderer;
         public Slider progressBar;
-        public string texturePropertyName = "_MainTex";
         public Material blitMaterial;
 
-        private int pointerLocationAndRadiusPropId;
-        private int pointerColorPropId;
-        private int texturePropId;
+        private int mainTexPropId;
+        private int blankTexPropId;
+        private const string ShowPreviewKeyword = "SHOW_PREVIEW";
+
+        private int chalkColorOnePropId;
+        private int pointerLocationAndRadiusOnePropId;
+        private int previewFromToOnePropId;
+        private int previewControlPointsOnePropId;
+        private int toPointerFromToOnePropId;
+        private int toPointerControlPointsOnePropId;
+
+        private int chalkColorTwoPropId;
+        private int pointerLocationAndRadiusTwoPropId;
+        private int previewFromToTwoPropId;
+        private int previewControlPointsTwoPropId;
+        private int toPointerFromToTwoPropId;
+        private int toPointerControlPointsTwoPropId;
+
         private int colorPropId;
         private int radiusPropId;
         private int fromToPropId;
         private int controlPointsPropId;
-        private int fromToArrayPropId;
 
         private Texture blankTexture;
         private RenderTexture tempTexture;
         private RenderTexture activeTexture;
-        private MaterialPropertyBlock mpb;
         private Material chalkboardMaterial;
         private Vector4[] fromToBatch = new Vector4[32];
         [System.NonSerialized] public float xAspectRatio;
@@ -50,6 +62,13 @@ namespace JanSharp
         [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
 
         private Chalk chalkForDrawing = null;
+
+        private bool isShowingPreview;
+        private bool hasFirstActiveChalk;
+        private bool hasSecondActiveChalk;
+        private Chalk previewChalkOne;
+        private Chalk previewChalkTwo;
+        public bool HasAnyPreviewToDraw => hasFirstActiveChalk;
 
         #region GameState
         private Chalk activeChalk = null;
@@ -68,8 +87,8 @@ namespace JanSharp
         private const int ChalkIdOffsetY = 1;
         /// <summary>
         /// <para>Dividing by this value to convert synced values into 0-1 range is never actually going to
-        /// reach 1. However since x and y 0 is special, well, y 0 is also never going to get reached. So it is
-        /// almost consistent, it is just x which could be 0.</para>
+        /// reach 1. However since x and y 0 is special, well, 0 is also never going to get reached. So it is
+        /// consistent.</para>
         /// <para>The benefit to dividing by <see cref="SyncedResolution"/> rather than
         /// <see cref="HighestSyncedCoordinate"/> is that steps will actually be aligned with pixels if we
         /// assume the texture to be powers of two, which is likely.</para>
@@ -92,16 +111,31 @@ namespace JanSharp
 
         private void Start()
         {
-            pointerLocationAndRadiusPropId = VRCShader.PropertyToID("_PointerLocationAndRadius");
-            pointerColorPropId = VRCShader.PropertyToID("_PointerColor");
-            texturePropId = VRCShader.PropertyToID(texturePropertyName);
+            mainTexPropId = VRCShader.PropertyToID("_MainTex");
+            blankTexPropId = VRCShader.PropertyToID("_BlankTex");
+
+            chalkColorOnePropId = VRCShader.PropertyToID("_ChalkColorOne");
+            pointerLocationAndRadiusOnePropId = VRCShader.PropertyToID("_PointerLocationAndRadiusOne");
+            previewFromToOnePropId = VRCShader.PropertyToID("_PreviewFromToOne");
+            previewControlPointsOnePropId = VRCShader.PropertyToID("_PreviewControlPointsOne");
+            toPointerFromToOnePropId = VRCShader.PropertyToID("_ToPointerFromToOne");
+            toPointerControlPointsOnePropId = VRCShader.PropertyToID("_ToPointerControlPointsOne");
+
+            chalkColorTwoPropId = VRCShader.PropertyToID("_ChalkColorTwo");
+            pointerLocationAndRadiusTwoPropId = VRCShader.PropertyToID("_PointerLocationAndRadiusTwo");
+            previewFromToTwoPropId = VRCShader.PropertyToID("_PreviewFromToTwo");
+            previewControlPointsTwoPropId = VRCShader.PropertyToID("_PreviewControlPointsTwo");
+            toPointerFromToTwoPropId = VRCShader.PropertyToID("_ToPointerFromToTwo");
+            toPointerControlPointsTwoPropId = VRCShader.PropertyToID("_ToPointerControlPointsTwo");
+
             colorPropId = VRCShader.PropertyToID("_Color");
             radiusPropId = VRCShader.PropertyToID("_Radius");
             fromToPropId = VRCShader.PropertyToID("_FromTo");
             controlPointsPropId = VRCShader.PropertyToID("_ControlPoints");
-            fromToArrayPropId = VRCShader.PropertyToID("_FromToArray");
 
-            blankTexture = targetRenderer.sharedMaterial.GetTexture(texturePropId);
+            chalkboardMaterial = targetRenderer.material;
+            blankTexture = chalkboardMaterial.GetTexture(mainTexPropId);
+
             int width = blankTexture.width;
             int height = blankTexture.height;
             xAspectRatio = Mathf.Min(1f, width / (float)height) / SyncedResolution;
@@ -127,13 +161,10 @@ namespace JanSharp
             dummyRenderer.sharedMaterial = blitMaterial;
             blitMaterial = dummyRenderer.material; // Create a new instance of the material.
             Destroy(dummyRenderer.gameObject);
-            blitMaterial.SetTexture("_BlankTex", blankTexture);
+            blitMaterial.SetTexture(blankTexPropId, blankTexture);
 
-            chalkboardMaterial = targetRenderer.material;
-
-            mpb = new MaterialPropertyBlock();
-            mpb.SetTexture(texturePropId, activeTexture);
-            targetRenderer.SetPropertyBlock(mpb);
+            chalkboardMaterial.SetTexture(blankTexPropId, blankTexture);
+            chalkboardMaterial.SetTexture(mainTexPropId, activeTexture);
 
             ClearBlit();
         }
@@ -165,19 +196,147 @@ namespace JanSharp
         //     visualization.position = position;
         // }
 
-        public void HidePointer()
+        public void AddChalkForPreview(Chalk chalk)
         {
-            chalkboardMaterial.DisableKeyword("SHOW_POINTER");
+            if (!isShowingPreview)
+            {
+                isShowingPreview = true;
+                chalkboardMaterial.EnableKeyword(ShowPreviewKeyword);
+                chalkboardManager.AddActiveChalkboard(this);
+            }
+
+            if (hasFirstActiveChalk)
+            {
+                previewChalkTwo = chalk;
+                hasSecondActiveChalk = true;
+                return;
+            }
+            previewChalkOne = chalk;
+            hasFirstActiveChalk = true;
         }
 
-        public void ShowPointer(Chalk chalk, Vector2Int point)
+        public void DrawPreview()
         {
-            Vector4 locationAndRadius = (Vector4)GetPointForBlit(point);
-            locationAndRadius.z = chalk.radius;
-            mpb.SetVector(pointerLocationAndRadiusPropId, locationAndRadius);
-            mpb.SetColor(pointerColorPropId, chalk.color);
-            targetRenderer.SetPropertyBlock(mpb);
-            chalkboardMaterial.EnableKeyword("SHOW_POINTER");
+            DrawPreviewOne();
+
+            if (hasSecondActiveChalk)
+                DrawPreviewTwo();
+            else
+                HidePreviewTwo();
+
+            hasFirstActiveChalk = false;
+            hasSecondActiveChalk = false;
+        }
+
+        private void DrawPreviewOne()
+        {
+            DrawPreview(
+                previewChalkOne,
+                chalkColorOnePropId,
+                pointerLocationAndRadiusOnePropId,
+                previewFromToOnePropId,
+                previewControlPointsOnePropId,
+                toPointerFromToOnePropId,
+                toPointerControlPointsOnePropId);
+        }
+
+        private void DrawPreviewTwo()
+        {
+            DrawPreview(
+                previewChalkTwo,
+                chalkColorTwoPropId,
+                pointerLocationAndRadiusTwoPropId,
+                previewFromToTwoPropId,
+                previewControlPointsTwoPropId,
+                toPointerFromToTwoPropId,
+                toPointerControlPointsTwoPropId);
+        }
+
+        private void DrawPreview(
+            Chalk previewChalk,
+            int chalkColorPropId,
+            int pointerLocationAndRadiusPropId,
+            int previewFromToPropId,
+            int previewControlPointsPropId,
+            int toPointerFromToPropId,
+            int toPointerControlPointsPropId)
+        {
+            chalkboardMaterial.SetColor(chalkColorPropId, previewChalk.color);
+
+            Vector2 pointer = GetPointForBlit(previewChalk.Pointer);
+            Vector4 locationAndRadius = (Vector4)pointer;
+            locationAndRadius.z = previewChalk.radius;
+            locationAndRadius.w = previewChalk.isEraser ? 1f : 0f;
+            chalkboardMaterial.SetVector(pointerLocationAndRadiusPropId, locationAndRadius);
+
+            int queueCount = previewChalk.QueueCount;
+            if (queueCount == 0)
+            {
+                chalkboardMaterial.SetVector(previewFromToPropId, Vector4.zero);
+                chalkboardMaterial.SetVector(toPointerFromToPropId, Vector4.zero);
+                return;
+            }
+
+            Vector2Int[] queue = previewChalk.Queue;
+            int queueStartIndex = previewChalk.QueueStartIndex;
+            Vector2 to = GetPointForBlit(queue[queueStartIndex]);
+
+            if (queueCount == 1)
+            {
+                chalkboardMaterial.SetVector(previewFromToPropId, Vector4.zero);
+
+                if (to == pointer)
+                {
+                    chalkboardMaterial.SetVector(toPointerFromToPropId, Vector4.zero);
+                    return;
+                }
+
+                chalkboardMaterial.SetVector(toPointerFromToPropId, new Vector4(to.x, to.y, pointer.x, pointer.y));
+                Vector2 direction = pointer - to;
+                to -= direction;
+                pointer += direction;
+                chalkboardMaterial.SetVector(toPointerControlPointsPropId, new Vector4(to.x, to.y, pointer.x, pointer.y));
+                return;
+            }
+
+            Vector2 from = GetPointForBlit(queue[(queueStartIndex + 1) % Chalk.QueueSize]);
+
+            Vector2 prev;
+            if (queueCount == 2)
+                prev = from + (from - to);
+            else
+                prev = GetPointForBlit(queue[(queueStartIndex + 2) % Chalk.QueueSize]);
+
+            bool pointerIsPretending = to == pointer;
+            if (pointerIsPretending)
+                pointer = to + (to - from);
+
+            chalkboardMaterial.SetVector(previewFromToPropId, new Vector4(from.x, from.y, to.x, to.y));
+            chalkboardMaterial.SetVector(previewControlPointsPropId, new Vector4(prev.x, prev.y, pointer.x, pointer.y));
+
+            if (pointerIsPretending)
+                chalkboardMaterial.SetVector(toPointerFromToPropId, Vector4.zero);
+            else
+            {
+                chalkboardMaterial.SetVector(toPointerFromToPropId, new Vector4(to.x, to.y, pointer.x, pointer.y));
+                Vector2 next = pointer + (pointer - to);
+                chalkboardMaterial.SetVector(toPointerControlPointsPropId, new Vector4(from.x, from.y, next.x, next.y));
+            }
+        }
+
+        private void HidePreviewTwo()
+        {
+            chalkboardMaterial.SetVector(pointerLocationAndRadiusTwoPropId, Vector4.zero);
+        }
+
+        public void StopShowingPreview()
+        {
+            chalkboardMaterial.DisableKeyword(ShowPreviewKeyword);
+            isShowingPreview = false;
+            hasFirstActiveChalk = false;
+            hasSecondActiveChalk = false;
+            previewChalkOne = null;
+            previewChalkTwo = null;
         }
 
         private void ClearBlit()
@@ -234,8 +393,7 @@ namespace JanSharp
             RenderTexture swap = tempTexture;
             tempTexture = activeTexture;
             activeTexture = swap;
-            mpb.SetTexture(texturePropId, activeTexture);
-            targetRenderer.SetPropertyBlock(mpb);
+            chalkboardMaterial.SetTexture(mainTexPropId, activeTexture);
         }
 
         private Vector2 GetPointForBlit(Vector2Int point)

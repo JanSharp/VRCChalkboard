@@ -1,7 +1,7 @@
 
 - [ ] input smoothing
-- [ ] curves
-  - [ ] preview
+- [x] curves
+  - [x] preview
   - [x] chalk syncing
   - [x] chalkboard syncing
 - [ ] auto populate blit material reference on build if it is not set
@@ -12,6 +12,6 @@
 - [ ] the chalkboard shader does not render transparency in VRChat while it does in Unity
 - [ ] add latency hiding for drawing
 - [ ] on desktop use the center of the screen for the raycast
-- [ ] support previews with 2 hands
+- [x] support previews with 2 hands
 - [ ] change the should send point logic to be nice and smart
 - [x] make game state deserialization of boards shove away any state on chalks and then restore it once done

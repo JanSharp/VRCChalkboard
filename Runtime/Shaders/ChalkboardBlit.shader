@@ -14,8 +14,6 @@ Shader "Hidden/Chalkboard Blit"
 
   #include "UnityCG.cginc"
 
-  #define CurveArraySize 8
-
   uniform sampler2D _MainTex;
   uniform float4 _MainTex_TexelSize; // float4(1 / width, 1 / height, width, height)
   uniform sampler2D _BlankTex;
@@ -23,6 +21,8 @@ Shader "Hidden/Chalkboard Blit"
   uniform float _Radius;
   uniform float4 _FromTo;
   uniform float4 _ControlPoints;
+
+  #include "ChalkboardLib.hlsl"
 
   struct InputData
   {
@@ -42,23 +42,6 @@ Shader "Hidden/Chalkboard Blit"
     float4 vertex : SV_POSITION;
     float4 scaledFromToArray[CurveArraySize] : TEXCOORD1;
   };
-
-  float2 cubicBezier(float4x2 controlPoints, float t)
-  {
-    float2 a = lerp(controlPoints[0], controlPoints[1], t);
-    float2 b = lerp(controlPoints[1], controlPoints[2], t);
-    float2 c = lerp(controlPoints[2], controlPoints[3], t);
-    float2 d = lerp(a, b, t);
-    float2 e = lerp(b, c, t);
-    return lerp(d, e, t);
-  }
-
-  float2 getScaledPoint(float2 uv)
-  {
-    float width = _MainTex_TexelSize.z;
-    float height = _MainTex_TexelSize.w;
-    return float2(uv.x * width, uv.y * height);
-  }
 
   Interpolator vert(InputData v)
   {
@@ -103,51 +86,14 @@ Shader "Hidden/Chalkboard Blit"
     return o;
   }
 
-  float calcDistanceToLine(float2 from, float2 to, float2 scaledUV)
-  {
-    float2 fromTo = to - from;
-    float2 fromToDir = normalize(fromTo);
-    float projectedLength = clamp(dot(fromToDir, scaledUV - from), 0, length(fromTo));
-    float2 closestPoint = from + fromToDir * projectedLength;
-    return length(closestPoint - scaledUV);
-  }
-
-  float findSmallestDistanceToCurve(float4 scaledFromToArray[CurveArraySize], float2 scaledUV)
-  {
-    float smallestDistance = 1000000000;
-
-    for (int i = 0; i < CurveArraySize; i++)
-    {
-      float2 from = scaledFromToArray[i].xy;
-      float2 to = scaledFromToArray[i].zw;
-      smallestDistance = min(smallestDistance, calcDistanceToLine(from, to, scaledUV));
-    }
-
-    return smallestDistance;
-  }
-
-  float getStrengthAtDistance(float distance)
-  {
-    return saturate((_Radius - distance) / 1.5);
-  }
-
-  half4 alphaBlend(half4 src, half4 dst)
-  {
-    return half4(src.rgb * src.a, src.a) + (dst * (1 - src.a));
-  }
-
   half4 getDrawnColor(float2 uv, float distance)
   {
-    half4 color = half4(_Color.rgb, getStrengthAtDistance(distance));
-    return alphaBlend(color, tex2D(_MainTex, uv));
+    return getDrawnColor(tex2D(_MainTex, uv), _Color.rgb, _Radius, distance);
   }
 
   half4 getErasedColor(float2 uv, float distance)
   {
-    float strength = getStrengthAtDistance(distance);
-    half4 blank = tex2D(_BlankTex, uv);
-    half4 dst = tex2D(_MainTex, uv);
-    return blank * strength + dst * (1 - strength);
+    return getErasedColor(tex2D(_MainTex, uv), tex2D(_BlankTex, uv), _Radius, distance);
   }
 
   ENDHLSL

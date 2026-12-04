@@ -15,9 +15,6 @@ Shader "Silent/Filamented Extras/Chalkboard"
         [Normal] _BumpMap("Normal", 2D) = "bump" {}
         _BumpScale("Normal Scale", Float) = 1
         [Space]
-        _PointerLocationAndRadius("Pointer Location And Radius", Vector) = (0, 0, 0, 0)
-        _PointerColor("Pointer Color", Color) = (1, 1, 1, 1)
-        [Space]
         _MOESMap("MOES Map", 2D) = "white" {}
         _MetallicScale("Metallic", Range( 0 , 1)) = 0
         _OcclusionScale("Occlusion", Range( 0 , 1)) = 0
@@ -81,6 +78,11 @@ Shader "Silent/Filamented Extras/Chalkboard"
     ENDCG
 
     CGINCLUDE
+
+    // FIXME: Unity automatically adds this line here, not sure why. Not supporting OpenGL is annoying.
+    // Upgrade NOTE: excluded shader from OpenGL ES 2.0 because it uses non-square matrices
+    #pragma exclude_renderers gles
+
     #ifndef UNITY_PASS_SHADOWCASTER
 
     // Include common files. These will include the other files as needed.
@@ -96,9 +98,8 @@ Shader "Silent/Filamented Extras/Chalkboard"
 
     // uniform sampler2D _MainTex;
     uniform float4 _MainTex_TexelSize; // float4(1 / width, 1 / height, width, height)
+    uniform sampler2D _BlankTex;
     // uniform sampler2D _BumpMap;
-    uniform float3 _PointerLocationAndRadius;
-    uniform half4 _PointerColor;
     uniform sampler2D _MOESMap;
     // uniform half _BumpScale;
     uniform half _MetallicScale;
@@ -107,37 +108,95 @@ Shader "Silent/Filamented Extras/Chalkboard"
     uniform half _Emission;
     // uniform half3 _EmissionColor;
 
+#if defined(SHOW_PREVIEW)
+
+    #include "ChalkboardLib.hlsl"
+
+    uniform half4 _ChalkColorOne;
+    uniform float4 _PointerLocationAndRadiusOne; // zy location, z radius, w isEraser
+    uniform float4 _PreviewFromToOne;
+    uniform float4 _PreviewControlPointsOne;
+    uniform float4 _ToPointerFromToOne;
+    uniform float4 _ToPointerControlPointsOne;
+
+    uniform half4 _ChalkColorTwo;
+    uniform float4 _PointerLocationAndRadiusTwo; // zy location, z radius, w isEraser
+    uniform float4 _PreviewFromToTwo;
+    uniform float4 _PreviewControlPointsTwo;
+    uniform float4 _ToPointerFromToTwo;
+    uniform float4 _ToPointerControlPointsTwo;
+
+    float getDistanceToPointer(float2 scaledUV, float4 pointerLocationAndRadius)
+    {
+        return length(scaledUV - getScaledPoint(pointerLocationAndRadius.xy));
+    }
+
+    float getDistanceToCurve(float2 scaledUV, float4 fromTo, float4 controlPoints)
+    {
+        if (!fromTo.x)
+            return InvalidDistance;
+
+        float4x2 catmullRomControlPoints = {
+            getScaledPoint(controlPoints.xy),
+            getScaledPoint(fromTo.xy),
+            getScaledPoint(fromTo.zw),
+            getScaledPoint(controlPoints.zw),
+        };
+
+        float4x2 bezierControlPoints = {
+            catmullRomControlPoints[1],
+            catmullRomControlPoints[1] + (catmullRomControlPoints[2] - catmullRomControlPoints[0]) / 6,
+            catmullRomControlPoints[2] + (catmullRomControlPoints[1] - catmullRomControlPoints[3]) / 6,
+            catmullRomControlPoints[2],
+        };
+
+        float4 scaledFromToArray[CurveArraySize];
+        float2 prev = cubicBezier(bezierControlPoints, 0);
+        for (int i = 1; i <= CurveArraySize; i++)
+        {
+            float t = (float)i / (float)CurveArraySize;
+            float2 current = cubicBezier(bezierControlPoints, t);
+            scaledFromToArray[i - 1] = float4(prev, current);
+            prev = current;
+        }
+
+        return findSmallestDistanceToCurve(scaledFromToArray, scaledUV);
+    }
+
+    half4 drawPreview(
+        half4 baseColor,
+        half4 chalkColor,
+        float2 uv,
+        float4 pointerLocationAndRadius,
+        float4 previewFromTo,
+        float4 previewControlPoints,
+        float4 toPointerFromTo,
+        float4 toPointerControlPoints)
+    {
+        float2 scaledUV = getScaledPoint(uv);
+
+        float distanceToPointer = getDistanceToPointer(scaledUV, pointerLocationAndRadius);
+        float distanceToCurves = min(
+            getDistanceToCurve(scaledUV, previewFromTo, previewControlPoints),
+            getDistanceToCurve(scaledUV, toPointerFromTo, toPointerControlPoints));
+
+        float radius = pointerLocationAndRadius.z;
+
+        if (!pointerLocationAndRadius.w) // !isEraser
+            return getDrawnColor(baseColor, chalkColor.rgb, radius, min(distanceToPointer, distanceToCurves));
+
+        // Erase lines first, then draw pointer over everything.
+        if (distanceToCurves != InvalidDistance)
+            baseColor = getErasedColor(baseColor, tex2D(_BlankTex, uv), radius, distanceToCurves);
+        return getDrawnColor(baseColor, chalkColor.rgb, radius, distanceToPointer);
+    }
+
+#endif // defined(SHOW_PREVIEW)
+
     // Vertex functions are called from UnityStandardCore.
     // You can alter values here, or copy the function in and modify it.
     VertexOutputForwardBase vertBase (VertexInput v) { return vertForwardBase(v); }
     VertexOutputForwardAdd vertAdd (VertexInput v) { return vertForwardAdd(v); }
-
-#if defined(SHOW_POINTER)
-
-float2 getScaledPoint(float2 uv)
-{
-    float width = _MainTex_TexelSize.z;
-    float height = _MainTex_TexelSize.w;
-    return float2(uv.x * width, uv.y * height);
-}
-
-float getStrengthAtDistance(float distance)
-{
-    return saturate((_PointerLocationAndRadius.z - distance) / 1.5);
-}
-
-half4 alphaBlend(half4 src, half4 dst)
-{
-    return half4(src.rgb * src.a, src.a) + (dst * (1 - src.a));
-}
-
-half4 getDrawnColor(float2 uv, float distance, half4 baseColor)
-{
-    half4 color = half4(_PointerColor.rgb, getStrengthAtDistance(distance));
-    return alphaBlend(color, baseColor);
-}
-
-#endif
 
     // The material function itself!  You can alter the code below to add extra properties.
 inline MaterialInputs MyMaterialSetup (inout float4 i_tex, float3 i_eyeVec, half3 i_viewDirForParallax, float4 tangentToWorld[3], float3 i_posWorld)
@@ -151,10 +210,30 @@ inline MaterialInputs MyMaterialSetup (inout float4 i_tex, float3 i_eyeVec, half
     half emissionMask = packedMap.z;
     half smoothness = packedMap.w * _SmoothnessScale;
 
-#if defined(SHOW_POINTER)
-    float distance = length(getScaledPoint(i_tex.xy) - getScaledPoint(_PointerLocationAndRadius.xy));
-    baseColor = getDrawnColor(i_tex.xy, distance, baseColor);
-#endif
+#if defined(SHOW_PREVIEW)
+    baseColor = drawPreview(
+        baseColor,
+        _ChalkColorOne,
+        i_tex.xy,
+        _PointerLocationAndRadiusOne,
+        _PreviewFromToOne,
+        _PreviewControlPointsOne,
+        _ToPointerFromToOne,
+        _ToPointerControlPointsOne);
+
+    if (_PointerLocationAndRadiusTwo.x)
+    {
+        baseColor = drawPreview(
+            baseColor,
+            _ChalkColorTwo,
+            i_tex.xy,
+            _PointerLocationAndRadiusTwo,
+            _PreviewFromToTwo,
+            _PreviewControlPointsTwo,
+            _ToPointerFromToTwo,
+            _ToPointerControlPointsTwo);
+    }
+#endif // defined(SHOW_PREVIEW)
 
     MaterialInputs material = (MaterialInputs)0;
     initMaterial(material);
@@ -275,7 +354,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma multi_compile_instancing
             // Uncomment the following line to enable dithering LOD crossfade. Note: there are more in the file to uncomment for other passes.
             //#pragma multi_compile _ LOD_FADE_CROSSFADE
-            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_PREVIEW // multi_compile_local, changeable at runtime
 
             #pragma vertex vertBase
             #pragma fragment fragBase
@@ -308,7 +387,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma multi_compile_fog
             // Uncomment the following line to enable dithering LOD crossfade. Note: there are more in the file to uncomment for other passes.
             //#pragma multi_compile _ LOD_FADE_CROSSFADE
-            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_PREVIEW // multi_compile_local, changeable at runtime
 
             #pragma vertex vertAdd
             #pragma fragment fragAdd
@@ -339,7 +418,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma multi_compile_instancing
             // Uncomment the following line to enable dithering LOD crossfade. Note: there are more in the file to uncomment for other passes.
             //#pragma multi_compile _ LOD_FADE_CROSSFADE
-            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_PREVIEW // multi_compile_local, changeable at runtime
 
             #pragma vertex vertShadowCaster
             #pragma fragment fragShadowCaster
@@ -395,7 +474,7 @@ half4 fragAdd (VertexOutputForwardAdd i) : SV_Target { return fragForwardAddTemp
             #pragma shader_feature _EMISSION
             #pragma shader_feature _METALLICGLOSSMAP
             #pragma shader_feature ___ _DETAIL_MULX2
-            #pragma multi_compile_local _ SHOW_POINTER // multi_compile_local, changeable at runtime
+            #pragma multi_compile_local _ SHOW_PREVIEW // multi_compile_local, changeable at runtime
             ENDCG
         }
 

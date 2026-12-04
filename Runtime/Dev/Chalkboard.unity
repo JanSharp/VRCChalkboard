@@ -459,7 +459,6 @@ MonoBehaviour:
   targetRenderer: {fileID: 27037008}
   dummyRenderer: {fileID: 1441026725}
   progressBar: {fileID: 1475070455}
-  texturePropertyName: _MainTex
   blitMaterial: {fileID: 2100000, guid: 820cf1b2fb12ef97d87a2ce6b7288e63, type: 2}
   boardId: 0
   boardParent: {fileID: 374898081}
@@ -877,9 +876,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 1
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 0
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 1
   pointIAId: 2
   lineTerminationIAId: 3
@@ -1849,9 +1854,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 1
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 4
   pointIAId: 5
   lineTerminationIAId: 6
@@ -2571,42 +2582,42 @@ PrefabInstance:
         type: 3}
       propertyPath: DynamicMaterials.Array.data[1]
       value: 
-      objectReference: {fileID: 2100000, guid: df82b689a026f3dcf8d07cee7e649bb6, type: 2}
+      objectReference: {fileID: 2100000, guid: 40b981112841402cca17c4237cb72e52, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[2]
       value: 
-      objectReference: {fileID: 2100000, guid: 8866d13ef478fb31baa728c153f8f065, type: 2}
+      objectReference: {fileID: 2100000, guid: c7db2a9148898b5eabd919f6aa84cbc8, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[3]
       value: 
-      objectReference: {fileID: 2100000, guid: 75eda7dd07968ac5ba23ad73cac9d3a0, type: 2}
+      objectReference: {fileID: 2100000, guid: df82b689a026f3dcf8d07cee7e649bb6, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[4]
       value: 
-      objectReference: {fileID: 2100000, guid: 40b981112841402cca17c4237cb72e52, type: 2}
+      objectReference: {fileID: 2100000, guid: 8866d13ef478fb31baa728c153f8f065, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[5]
       value: 
-      objectReference: {fileID: 2100000, guid: 7483914b78e728ae9bc91e31c9879e2d, type: 2}
+      objectReference: {fileID: 2100000, guid: 75eda7dd07968ac5ba23ad73cac9d3a0, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[6]
       value: 
-      objectReference: {fileID: 2100000, guid: c7db2a9148898b5eabd919f6aa84cbc8, type: 2}
+      objectReference: {fileID: 2100000, guid: 29dd0dc2aa3e1f700b76bc7f9c7c1f44, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[7]
       value: 
-      objectReference: {fileID: 2100000, guid: 210e6bd36aefe428c8a766ae4313e97e, type: 2}
+      objectReference: {fileID: 2100000, guid: 7483914b78e728ae9bc91e31c9879e2d, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[8]
       value: 
-      objectReference: {fileID: 2100000, guid: 29dd0dc2aa3e1f700b76bc7f9c7c1f44, type: 2}
+      objectReference: {fileID: 2100000, guid: 210e6bd36aefe428c8a766ae4313e97e, type: 2}
     - target: {fileID: 6759095419728963412, guid: 8894fa7e4588a5c4fab98453e558847d,
         type: 3}
       propertyPath: DynamicMaterials.Array.data[9]
@@ -4772,9 +4783,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 2
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 7
   pointIAId: 8
   lineTerminationIAId: 9
@@ -5700,7 +5717,6 @@ MonoBehaviour:
   targetRenderer: {fileID: 332839864}
   dummyRenderer: {fileID: 406310159}
   progressBar: {fileID: 1223299201}
-  texturePropertyName: _MainTex
   blitMaterial: {fileID: 2100000, guid: 820cf1b2fb12ef97d87a2ce6b7288e63, type: 2}
   boardId: 1
   boardParent: {fileID: 332702664}
@@ -6243,9 +6259,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 3
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 11
   pointIAId: 12
   lineTerminationIAId: 13
@@ -6314,9 +6336,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 4
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 14
   pointIAId: 15
   lineTerminationIAId: 16
@@ -7512,9 +7540,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 5
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 17
   pointIAId: 18
   lineTerminationIAId: 19
@@ -7741,6 +7775,11 @@ PrefabInstance:
       propertyPath: lockstep
       value: 
       objectReference: {fileID: 1531604250}
+    - target: {fileID: 3903787483296136592, guid: 422883cc7af78c19e889139a03b3c8bb,
+        type: 3}
+      propertyPath: updateManager
+      value: 
+      objectReference: {fileID: 449895787}
     - target: {fileID: 3903787483296136592, guid: 422883cc7af78c19e889139a03b3c8bb,
         type: 3}
       propertyPath: chalks.Array.size
@@ -8510,9 +8549,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 1
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 6
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 20
   pointIAId: 21
   lineTerminationIAId: 22
@@ -10315,7 +10360,6 @@ MonoBehaviour:
   targetRenderer: {fileID: 812413822}
   dummyRenderer: {fileID: 1909251910}
   progressBar: {fileID: 1826590498}
-  texturePropertyName: _MainTex
   blitMaterial: {fileID: 2100000, guid: 820cf1b2fb12ef97d87a2ce6b7288e63, type: 2}
   boardId: 2
   boardParent: {fileID: 1556586902}
@@ -11649,9 +11693,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 7
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 24
   pointIAId: 25
   lineTerminationIAId: 26
@@ -12740,9 +12790,15 @@ MonoBehaviour:
   thickness: 41
   isEraser: 1
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 8
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 27
   pointIAId: 28
   lineTerminationIAId: 29
@@ -14925,9 +14981,15 @@ MonoBehaviour:
   thickness: 41
   isEraser: 1
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 9
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 30
   pointIAId: 31
   lineTerminationIAId: 32
@@ -15022,9 +15084,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 10
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 33
   pointIAId: 34
   lineTerminationIAId: 35
@@ -19635,7 +19703,6 @@ MonoBehaviour:
   targetRenderer: {fileID: 2019590816}
   dummyRenderer: {fileID: 259750885}
   progressBar: {fileID: 1644406329}
-  texturePropertyName: _MainTex
   blitMaterial: {fileID: 2100000, guid: 820cf1b2fb12ef97d87a2ce6b7288e63, type: 2}
   boardId: 3
   boardParent: {fileID: 176629449}
@@ -20191,7 +20258,6 @@ MonoBehaviour:
   targetRenderer: {fileID: 2100639470}
   dummyRenderer: {fileID: 1195016371}
   progressBar: {fileID: 1451906450}
-  texturePropertyName: _MainTex
   blitMaterial: {fileID: 2100000, guid: 820cf1b2fb12ef97d87a2ce6b7288e63, type: 2}
   boardId: 4
   boardParent: {fileID: 2131523682}
@@ -21894,9 +21960,15 @@ MonoBehaviour:
   thickness: 5
   isEraser: 0
   lockstep: {fileID: 1531604250}
-  updateManager: {fileID: 449895787}
   chalkboardManager: {fileID: 528542204}
   chalkId: 11
+  queue:
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  - {x: 0, y: 0}
+  queueStartIndex: 0
+  queueCount: 0
   changeBoardIAId: 55
   pointIAId: 56
   lineTerminationIAId: 57

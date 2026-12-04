@@ -19,23 +19,25 @@ namespace JanSharp
         [FormerlySerializedAs("isSponge")]
         [SerializeField] public bool isEraser;
         [HideInInspector][SingletonReference] public LockstepAPI lockstep;
-        [HideInInspector][SingletonReference] public UpdateManager updateManager;
         [HideInInspector][SingletonReference] public ChalkboardManager chalkboardManager;
         [HideInInspector] public uint chalkId;
-        // for UpdateManager
-        private int customUpdateInternalIndex;
 
-        private bool holding;
+        private bool isActive = false;
+        private bool isDrawing = false;
         private Chalkboard chalkboardPointedAt = null;
         private Vector2Int pointer;
+        public Vector2Int Pointer => pointer;
         private const float MaxDistance = 12f;
 
         #region GameState
-        private const int QueueSize = 4;
+        public const int QueueSize = 4;
         private Vector2Int[] queue = new Vector2Int[QueueSize];
         private int queueStartIndex = 0;
         private int queueCount = 0;
         private Chalkboard chalkboardInGS = null;
+        public Vector2Int[] Queue => queue;
+        public int QueueStartIndex => queueStartIndex;
+        public int QueueCount => queueCount;
         #endregion
 
         private bool isDeserializingForBoard = false;
@@ -56,36 +58,50 @@ namespace JanSharp
             radius = thickness / 2f;
         }
 
+        private void BecomeActive()
+        {
+            if (isActive)
+                return;
+            isActive = true;
+            chalkboardManager.AddActiveChalk(this);
+        }
+
+        private void BecomeInactive()
+        {
+            if (!isActive)
+                return;
+            isActive = false;
+            chalkboardManager.RemoveActiveChalk(this);
+        }
+
         public override void OnPickup()
         {
-            updateManager.Register(this);
+            BecomeActive();
             pickup.orientation = Networking.LocalPlayer.IsUserInVR() ? VRC_Pickup.PickupOrientation.Any : VRC_Pickup.PickupOrientation.Gun;
         }
 
         public override void OnDrop()
         {
-            if (chalkboardPointedAt != null)
-                chalkboardPointedAt.HidePointer();
-            updateManager.Deregister(this);
+            BecomeInactive();
             // because I don't trust VRC
-            holding = false;
+            isDrawing = false;
             TerminateLineOnSender();
         }
 
         public override void OnPickupUseDown()
         {
-            holding = true;
+            isDrawing = true;
         }
 
         public override void OnPickupUseUp()
         {
-            holding = false;
+            isDrawing = false;
             TerminateLineOnSender();
         }
 
-        private void ShowPointer()
+        private void ShowPreview()
         {
-            chalkboardPointedAt.ShowPointer(this, pointer);
+            chalkboardPointedAt.AddChalkForPreview(this);
         }
 
         private Vector2 GetPoint01(Vector2Int point)
@@ -157,35 +173,30 @@ namespace JanSharp
             queueCount = 0;
         }
 
-        public void CustomUpdate()
+        public void UpdateActiveChalk()
         {
             if (Physics.Raycast(aimPoint.position, aimPoint.forward, out RaycastHit hit, MaxDistance, layerMask.value) && hit.transform != null)
             {
                 if (chalkboardPointedAt == null || hit.transform != chalkboardPointedAt.transform)
                 {
                     TerminateLineOnSender();
-                    Chalkboard prevBoard = chalkboardPointedAt;
                     chalkboardPointedAt = hit.transform.GetComponent<Chalkboard>();
                     if (chalkboardPointedAt == null)
-                    {
-                        if (prevBoard != null)
-                            prevBoard.HidePointer();
                         return;
-                    }
                 }
                 Vector3 localHitPos = chalkboardPointedAt.boardParent.InverseTransformPoint(hit.point);
                 Vector3 blPos = chalkboardPointedAt.bottomLeft.localPosition;
                 Vector3 trPos = chalkboardPointedAt.topRight.localPosition;
                 pointer.x = (int)Mathf.Clamp(Mathf.Abs((localHitPos.x - blPos.x) / (trPos.x - blPos.x)) * Chalkboard.SyncedResolution, Chalkboard.LowestSyncedCoordinate, Chalkboard.HighestSyncedCoordinate);
                 pointer.y = (int)Mathf.Clamp(Mathf.Abs((localHitPos.y - blPos.y) / (trPos.y - blPos.y)) * Chalkboard.SyncedResolution, Chalkboard.LowestSyncedCoordinate, Chalkboard.HighestSyncedCoordinate);
-                if (!holding)
+                if (!isDrawing)
                 {
-                    ShowPointer();
+                    ShowPreview();
                     return;
                 }
                 if (ShouldSendPoint())
                     SendPointOnPointedAtBoard(pointer);
-                ShowPointer(); // TODO: show preview instead.
+                ShowPreview();
             }
         }
 
